@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 tawan475
+# Portions copyright (c) 2025 Erik Gilling and irminsul contributors
+# See THIRD_PARTY_NOTICES.md.
+
+[package]
+name = "teyvatme-game-data"
+version = "0.1.0"
+edition = "2024"
+authors = ["Erik Gilling <konkers@konkers.net>"]
+license = "MIT"
+publish = false
+
+[dependencies]
+anyhow = "1.0.99"
+clap = { version = "4.5.46", features = ["derive"], optional = true }
+# The pinned game data files are gzipped (pinned.rs).
+flate2 = "1.1.9"
+# The Dimbreath download (`needs_update`, `update`); off for the Android
+# app, which only reads the data its build script embedded.
+reqwest = { version = "0.12.23", features = ["gzip", "json"], optional = true }
+serde = { version = "1.0.219", features = ["derive", "alloc"] }
+serde_json = { version = "1.0.143", features = ["alloc"] }
+tokio = { version = "1.47.1", features = [
+	"rt",
+	"tokio-macros",
+	"macros",
+	"rt-multi-thread",
+], optional = true }
+tracing = "0.1.41"
+
+[dev-dependencies]
+tempfile = "3.21.0"
+tokio = { version = "1.47.1", features = [
+	"rt",
+	"tokio-macros",
+	"macros",
+	"rt-multi-thread",
+] }
+
+[features]
+default = ["download"]
+download = ["dep:reqwest"]
+cli = ["download", "dep:clap", "dep:tokio"]
+
+[[bin]]
+name = "teyvatme-game-data"
+required-features = ["cli"]

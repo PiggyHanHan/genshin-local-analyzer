@@ -1,0 +1,701 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+//! The `icon` protocol: the page loads game icons by name from
+//! `http://icon.localhost/<name>`. Each one is downloaded once, from Snap
+//! Hutao's icon host, Enka or Project Amber, into `cache/icons` in the app's local data directory, which
+//! the portable build keeps in `app-data`. [`prefetch_icons`] downloads the
+//! ones not cached yet ahead of time.
+
+use std::collections::HashSet;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use anyhow::{Result, bail};
+use reqwest::Client;
+use serde::Serialize;
+use tauri::http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE};
+use tauri::http::{HeaderValue, Request, Response, StatusCode};
+use tauri::{AppHandle, Emitter, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
+
+pub const SCHEME: &str = "icon";
+const TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_BYTES: usize = 4 << 20;
+const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+const PREFETCH_EVENT: &str = "icon-prefetch";
+/// Downloads at once in a prefetch, few enough to go easy on the hosts.
+const PREFETCH_WORKERS: usize = 8;
+/// Failures in a row that end a prefetch: the network or every host is down.
+const PREFETCH_GIVE_UP: usize = 20;
+/// Every so many icons a prefetch reports its progress.
+const PREFETCH_REPORT_EVERY: usize = 25;
+
+pub struct Icons {
+    client: Client,
+    /// Names every host answered 404 for; asked again after a restart.
+    missing: Mutex<HashSet<String>>,
+    /// Counts prefetch starts and stops; a prefetch's workers stop once it
+    /// is no longer theirs.
+    prefetch: AtomicU64,
+}
+
+impl Icons {
+    pub fn new() -> reqwest::Result<Self> {
+        // reqwest is built without a crypto provider; the updater installs
+        // this same one before its requests, and the first install wins.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let client = Client::builder()
+            .user_agent(crate::user_agent::wangsheng())
+            .timeout(TIMEOUT)
+            .build()?;
+        Ok(Self {
+            client,
+            missing: Mutex::default(),
+            prefetch: AtomicU64::new(0),
+        })
+    }
+
+    fn missing(&self) -> MutexGuard<'_, HashSet<String>> {
+        self.missing.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+pub fn protocol<R: Runtime>(
+    ctx: UriSchemeContext<'_, R>,
+    request: Request<Vec<u8>>,
+    responder: UriSchemeResponder,
+) {
+    let app = ctx.app_handle().clone();
+    let name = icon_name(request.uri().path()).to_owned();
+    tauri::async_runtime::spawn(async move {
+        responder.respond(serve(&app, &name).await);
+    });
+}
+
+fn icon_name(path: &str) -> &str {
+    path.split('/').nth(1).unwrap_or_default()
+}
+
+fn cache_dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    Some(
+        app.path()
+            .app_local_data_dir()
+            .ok()?
+            .join("cache")
+            .join("icons"),
+    )
+}
+
+fn cached(dir: &Path, name: &str) -> PathBuf {
+    dir.join(format!("{name}.png"))
+}
+
+async fn serve<R: Runtime>(app: &AppHandle<R>, name: &str) -> Response<Vec<u8>> {
+    if !valid_name(name) {
+        return status(StatusCode::BAD_REQUEST);
+    }
+    let Some(dir) = cache_dir(app) else {
+        return status(StatusCode::INTERNAL_SERVER_ERROR);
+    };
+    if let Ok(bytes) = fs::read(cached(&dir, name)) {
+        return png(bytes);
+    }
+    let icons = app.state::<Icons>();
+    if icons.missing().contains(name) {
+        return status(StatusCode::NOT_FOUND);
+    }
+    match download(&icons.client, &dir, name, true).await {
+        Download::Found(bytes) => png(bytes),
+        Download::Missing => {
+            icons.missing().insert(name.to_owned());
+            status(StatusCode::NOT_FOUND)
+        }
+        Download::Failed => status(StatusCode::BAD_GATEWAY),
+    }
+}
+
+/// How far a prefetch is. `done` counts the icons already cached and the ones
+/// no host has.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Prefetch {
+    total: usize,
+    done: usize,
+    failed: usize,
+    running: bool,
+}
+
+struct Run {
+    id: u64,
+    dir: PathBuf,
+    total: usize,
+    queue: Mutex<Vec<String>>,
+    done: AtomicUsize,
+    failed: AtomicUsize,
+    failed_in_a_row: AtomicUsize,
+    workers: AtomicUsize,
+    started: Instant,
+}
+
+impl Run {
+    fn progress(&self, running: bool) -> Prefetch {
+        Prefetch {
+            total: self.total,
+            done: self.done.load(Ordering::Relaxed),
+            failed: self.failed.load(Ordering::Relaxed),
+            running,
+        }
+    }
+}
+
+/// Starts downloading every icon of `names` not cached yet, in place of any
+/// prefetch still running, and tells how many there are to do. Progress
+/// comes as [`PREFETCH_EVENT`]s; a failed icon is tried again by the next
+/// prefetch.
+#[tauri::command]
+pub async fn prefetch_icons(app: AppHandle, names: Vec<String>) -> Prefetch {
+    let id = app
+        .state::<Icons>()
+        .prefetch
+        .fetch_add(1, Ordering::Relaxed)
+        + 1;
+    let Some(dir) = cache_dir(&app) else {
+        return Prefetch::default();
+    };
+    let names: HashSet<String> = names.into_iter().filter(|name| valid_name(name)).collect();
+    let total = names.len();
+    // Some 5,000 files are looked for: on a thread of their own, as a command
+    // that is not async would on the window's.
+    let scan = {
+        let app = app.clone();
+        let dir = dir.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let icons = app.state::<Icons>();
+            let missing = {
+                let mut missing = icons.missing();
+                missing.extend(read_missing(&dir));
+                missing.clone()
+            };
+            names
+                .into_iter()
+                .filter(|name| !missing.contains(name) && !cached(&dir, name).exists())
+                .collect::<Vec<_>>()
+        })
+    };
+    let Ok(queue) = scan.await else {
+        return Prefetch::default();
+    };
+    let icons = app.state::<Icons>();
+    // Stopped, or another started, while the files were looked for.
+    if icons.prefetch.load(Ordering::Relaxed) != id {
+        return Prefetch::default();
+    }
+    let left = queue.len();
+    let run = Arc::new(Run {
+        id,
+        dir,
+        total,
+        done: AtomicUsize::new(total - left),
+        queue: Mutex::new(queue),
+        failed: AtomicUsize::new(0),
+        failed_in_a_row: AtomicUsize::new(0),
+        workers: AtomicUsize::new(PREFETCH_WORKERS),
+        started: Instant::now(),
+    });
+    if left == 0 {
+        return run.progress(false);
+    }
+    tracing::info!(total = run.total, left, "icon prefetch started");
+    for _ in 0..PREFETCH_WORKERS {
+        tauri::async_runtime::spawn(prefetch(app.clone(), run.clone()));
+    }
+    run.progress(true)
+}
+
+#[tauri::command]
+pub fn stop_icon_prefetch(app: AppHandle) {
+    app.state::<Icons>()
+        .prefetch
+        .fetch_add(1, Ordering::Relaxed);
+}
+
+async fn prefetch<R: Runtime>(app: AppHandle<R>, run: Arc<Run>) {
+    let icons = app.state::<Icons>();
+    let current = || icons.prefetch.load(Ordering::Relaxed) == run.id;
+    while current() && run.failed_in_a_row.load(Ordering::Relaxed) < PREFETCH_GIVE_UP {
+        let next = run.queue.lock().unwrap_or_else(|e| e.into_inner()).pop();
+        let Some(name) = next else { break };
+        let got = match download(&icons.client, &run.dir, &name, false).await {
+            Download::Found(_) => true,
+            Download::Missing => {
+                icons.missing().insert(name);
+                true
+            }
+            Download::Failed => false,
+        };
+        if got {
+            run.done.fetch_add(1, Ordering::Relaxed);
+            run.failed_in_a_row.store(0, Ordering::Relaxed);
+        } else {
+            run.failed.fetch_add(1, Ordering::Relaxed);
+            run.failed_in_a_row.fetch_add(1, Ordering::Relaxed);
+        }
+        let progress = run.progress(true);
+        if current() && (progress.done + progress.failed).is_multiple_of(PREFETCH_REPORT_EVERY) {
+            let _ = app.emit(PREFETCH_EVENT, progress);
+        }
+    }
+    // The last worker out says where the prefetch ended.
+    if run.workers.fetch_sub(1, Ordering::Relaxed) == 1 && current() {
+        let progress = run.progress(false);
+        tracing::info!(
+            total = progress.total,
+            done = progress.done,
+            failed = progress.failed,
+            gave_up = run.failed_in_a_row.load(Ordering::Relaxed) >= PREFETCH_GIVE_UP,
+            secs = run.started.elapsed().as_secs(),
+            "icon prefetch finished"
+        );
+        if let Err(err) = write_missing(&run.dir, &icons.missing()) {
+            tracing::warn!(error = %err, "saving the missing icons failed");
+        }
+        let _ = app.emit(PREFETCH_EVENT, progress);
+    }
+}
+
+/// Names no host had, kept for the next prefetches so they are not asked for
+/// at every start. The first line is the app's version: a new version, with
+/// new game data, asks again.
+const MISSING_FILE: &str = "missing.txt";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn read_missing(dir: &Path) -> Vec<String> {
+    let Ok(text) = fs::read_to_string(dir.join(MISSING_FILE)) else {
+        return Vec::new();
+    };
+    let mut lines = text.lines();
+    if lines.next() != Some(VERSION) {
+        return Vec::new();
+    }
+    lines
+        .filter(|name| valid_name(name))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn write_missing(dir: &Path, names: &HashSet<String>) -> io::Result<()> {
+    let mut names: Vec<&str> = names.iter().map(String::as_str).collect();
+    names.sort_unstable();
+    fs::create_dir_all(dir)?;
+    fs::write(
+        dir.join(MISSING_FILE),
+        std::iter::once(VERSION)
+            .chain(names)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+}
+
+fn valid_name(name: &str) -> bool {
+    (1..=128).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+fn png(bytes: Vec<u8>) -> Response<Vec<u8>> {
+    let mut response = Response::new(bytes);
+    let headers = response.headers_mut();
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static("image/png"));
+    headers.insert(
+        CACHE_CONTROL,
+        HeaderValue::from_static("max-age=31536000, immutable"),
+    );
+    // Lets a CSS mask, which loads across origins, read the white glyphs.
+    headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    response
+}
+
+fn status(code: StatusCode) -> Response<Vec<u8>> {
+    let mut response = Response::new(Vec::new());
+    *response.status_mut() = code;
+    response
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Host {
+    /// Snap Hutao's icon host, quicker from mainland China.
+    Snap,
+    Enka,
+    /// Project Amber.
+    Yatta,
+}
+
+impl Host {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Snap => "snap",
+            Self::Enka => "enka",
+            Self::Yatta => "yatta",
+        }
+    }
+
+    /// Snap's host answers an icon it lacks with a 200 HTML page, not a 404.
+    fn page_means_missing(self, content_type: Option<&str>) -> bool {
+        matches!(self, Self::Snap) && content_type.is_some_and(|t| t.starts_with("text/html"))
+    }
+
+    fn url(self, name: &str) -> String {
+        match self {
+            Self::Snap => {
+                let dir = snap_dir(name).unwrap_or_default();
+                format!("https://static-tiny.snapgenshin.cn/{dir}/{name}.png")
+            }
+            Self::Enka => format!("https://enka.network/ui/{name}.png"),
+            Self::Yatta => {
+                let dir = if name.starts_with("UI_RelicIcon_") {
+                    "reliquary/"
+                } else if name.starts_with("UI_NameCard") {
+                    "namecard/"
+                } else if name.starts_with("UI_AchievementIcon_") {
+                    "achievement/"
+                } else if name.starts_with("UI_Homeworld_") {
+                    "furniture/"
+                } else if name.starts_with("UI_Home_Suite_") {
+                    "furnitureSuite/"
+                } else {
+                    ""
+                };
+                format!("https://gi.yatta.moe/assets/UI/{dir}{name}.png")
+            }
+        }
+    }
+}
+
+/// The folder Snap Hutao's icon host keeps an icon in, as its
+/// `/meta.json` lists them, or `None` for the kinds it does not have:
+/// furnishings, element and profile frame icons among them.
+fn snap_dir(name: &str) -> Option<&'static str> {
+    const DIRS: [(&str, &str); 14] = [
+        ("UI_AvatarIcon_", "AvatarIcon"),
+        ("UI_ItemIcon_", "ItemIcon"),
+        ("UI_Talent_", "Talent"),
+        ("UI_RelicIcon_", "RelicIcon"),
+        ("UI_EquipIcon_", "EquipIcon"),
+        ("UI_Home_Suite_", "HomeSuite"),
+        ("UI_AchievementIcon_", "AchievementIcon"),
+        ("UI_NameCardPic_", "NameCardPic"),
+        ("Skill_", "Skill"),
+        ("UI_Beyd_Avatar_", "BeydAvatar"),
+        ("UI_Beyd_HallThemeIcon_", "BeydHallThemeIcon"),
+        ("UI_MonsterIcon_", "MonsterIcon"),
+        ("UI_GachaTypeIcon_", "GachaTypeIcon"),
+        ("UI_BtnIcon_RelicType", "RelicTypeIcon"),
+    ];
+    // The Lunar Arcana: a compact face (_01), its full art (_01_1), the back and the background.
+    if let Some(card) = name.strip_prefix("UI_RoleCombat_Tarot_") {
+        return Some(match card {
+            "Back" => "Tarot/UI/CardElements",
+            _ if card.ends_with("_1") => "Tarot/Cards",
+            _ => "Tarot/UI/CompactCards",
+        });
+    }
+    if name.starts_with("UI_Bg_RoleCombat_Tarot_") {
+        return Some("Tarot/UI/Backgrounds");
+    }
+    DIRS.iter()
+        .find(|(prefix, _)| name.starts_with(prefix))
+        .map(|&(_, dir)| dir)
+}
+
+/// Snap Hutao's host goes first for the icons it has. After it, item, element,
+/// profile frame and achievement goal icons try Project Amber first: Enka is
+/// missing some of them, the Cryo icon among them and 33 of the 75 goal icons.
+/// So does name card art, which Enka has only at half size. Enka has no
+/// furnishing or furnishing set icons.
+fn hosts(name: &str) -> Vec<Host> {
+    let snap = snap_dir(name).map(|_| Host::Snap);
+    const AMBER_FIRST: [&str; 7] = [
+        "UI_ItemIcon_",
+        "UI_Buff_Element_",
+        "UI_AvatarFrameIcon_",
+        "UI_NameCardPic_",
+        "UI_AchievementIcon_",
+        "UI_Homeworld_",
+        "UI_Home_Suite_",
+    ];
+    let rest = if AMBER_FIRST.iter().any(|prefix| name.starts_with(prefix)) {
+        [Host::Yatta, Host::Enka]
+    } else {
+        [Host::Enka, Host::Yatta]
+    };
+    snap.into_iter().chain(rest).collect()
+}
+
+enum Download {
+    Found(Vec<u8>),
+    /// Every host answered 404.
+    Missing,
+    Failed,
+}
+
+/// Tries each host in turn and caches the first icon found in `dir`. Only a
+/// failure is logged unless `log`: a prefetch logs a summary instead.
+async fn download(client: &Client, dir: &Path, name: &str, log: bool) -> Download {
+    let mut missing = true;
+    for host in hosts(name) {
+        let started = Instant::now();
+        match fetch(client, host, &host.url(name)).await {
+            Ok(Some(bytes)) => {
+                if log {
+                    tracing::info!(
+                        host = host.label(),
+                        bytes = bytes.len(),
+                        ms = started.elapsed().as_millis(),
+                        "icon downloaded"
+                    );
+                }
+                if let Err(err) = store(dir, name, &bytes) {
+                    tracing::warn!(error = %err, "caching an icon failed");
+                }
+                return Download::Found(bytes);
+            }
+            Ok(None) => {}
+            Err(err) => {
+                missing = false;
+                tracing::warn!(
+                    host = host.label(),
+                    ms = started.elapsed().as_millis(),
+                    error = %format!("{err:#}"),
+                    "icon download failed"
+                );
+            }
+        }
+    }
+    if missing {
+        if log {
+            tracing::info!("icon missing on every host");
+        }
+        Download::Missing
+    } else {
+        Download::Failed
+    }
+}
+
+/// The PNG at `url`, or `None` when `host` lacks it. Errors leave out the
+/// URL, which names the icon.
+async fn fetch(client: &Client, host: Host, url: &str) -> Result<Option<Vec<u8>>> {
+    let mut response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(reqwest::Error::without_url)?;
+    match response.status() {
+        StatusCode::OK => {
+            let content_type = response.headers().get(reqwest::header::CONTENT_TYPE);
+            if host.page_means_missing(content_type.and_then(|t| t.to_str().ok())) {
+                return Ok(None);
+            }
+        }
+        StatusCode::NOT_FOUND => return Ok(None),
+        status => bail!("status {status}"),
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(reqwest::Error::without_url)?
+    {
+        if bytes.len() + chunk.len() > MAX_BYTES {
+            bail!("more than {MAX_BYTES} bytes");
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    if !is_png(&bytes) {
+        bail!("not a PNG");
+    }
+    Ok(Some(bytes))
+}
+
+fn is_png(bytes: &[u8]) -> bool {
+    bytes.starts_with(PNG_SIGNATURE)
+}
+
+/// Writes through a file of its own, then renames it into place, so two
+/// requests for the same icon, even from two running apps, never mix their
+/// writes.
+fn store(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    fs::create_dir_all(dir)?;
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let temp = dir.join(format!("{name}.{}.{n}.tmp", std::process::id()));
+    let result =
+        fs::write(&temp, bytes).and_then(|()| fs::rename(&temp, dir.join(format!("{name}.png"))));
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_are_ascii_letters_digits_and_underscores() {
+        assert!(valid_name("UI_AvatarIcon_Shougun"));
+        assert!(valid_name(&"a".repeat(128)));
+        let long = "a".repeat(129);
+        for name in [
+            "",
+            "UI_Icon.png",
+            "..",
+            "UI%20Icon",
+            "UI-Icon",
+            "UI_\u{00e9}",
+            &long,
+        ] {
+            assert!(!valid_name(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_the_first_path_segment_names_the_icon() {
+        assert_eq!(
+            icon_name("/UI_Gacha_AvatarIcon_Shougun"),
+            "UI_Gacha_AvatarIcon_Shougun"
+        );
+        assert_eq!(icon_name("/UI_Icon/more"), "UI_Icon");
+        assert_eq!(icon_name("/"), "");
+        assert_eq!(icon_name(""), "");
+    }
+
+    #[test]
+    fn snap_goes_first_then_item_element_frame_and_name_card_icons_try_project_amber() {
+        use Host::{Enka, Snap, Yatta};
+        assert_eq!(hosts("UI_Buff_Element_Ice"), [Yatta, Enka]);
+        assert_eq!(hosts("UI_AvatarFrameIcon_001"), [Yatta, Enka]);
+        assert_eq!(
+            hosts("UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0"),
+            [Yatta, Enka]
+        );
+        assert_eq!(hosts("UI_ItemIcon_202"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_NameCardPic_Bp1_P"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_AchievementIcon_A016"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_Home_Suite_Camp_01"), [Snap, Yatta, Enka]);
+        assert_eq!(hosts("UI_AvatarIcon_Shougun"), [Snap, Enka, Yatta]);
+        assert_eq!(hosts("UI_RelicIcon_15031_4"), [Snap, Enka, Yatta]);
+        assert_eq!(hosts("Skill_A_Catalyst_MD"), [Snap, Enka, Yatta]);
+    }
+
+    #[test]
+    fn only_snaps_html_page_means_an_icon_is_missing() {
+        assert!(Host::Snap.page_means_missing(Some("text/html; charset=utf-8")));
+        assert!(!Host::Snap.page_means_missing(Some("image/png")));
+        assert!(!Host::Snap.page_means_missing(None));
+        assert!(!Host::Enka.page_means_missing(Some("text/html")));
+    }
+
+    #[test]
+    fn urls_follow_each_hosts_layout() {
+        assert_eq!(
+            Host::Snap.url("UI_Talent_S_Shougun_01"),
+            "https://static-tiny.snapgenshin.cn/Talent/UI_Talent_S_Shougun_01.png"
+        );
+        assert_eq!(
+            Host::Snap.url("Skill_A_00"),
+            "https://static-tiny.snapgenshin.cn/Skill/Skill_A_00.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_RoleCombat_Tarot_11"),
+            "https://static-tiny.snapgenshin.cn/Tarot/UI/CompactCards/UI_RoleCombat_Tarot_11.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_RoleCombat_Tarot_01_1"),
+            "https://static-tiny.snapgenshin.cn/Tarot/Cards/UI_RoleCombat_Tarot_01_1.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_RoleCombat_Tarot_Back"),
+            "https://static-tiny.snapgenshin.cn/Tarot/UI/CardElements/UI_RoleCombat_Tarot_Back.png"
+        );
+        assert_eq!(
+            Host::Snap.url("UI_Bg_RoleCombat_Tarot_01"),
+            "https://static-tiny.snapgenshin.cn/Tarot/UI/Backgrounds/UI_Bg_RoleCombat_Tarot_01.png"
+        );
+        assert!(valid_name("UI_RoleCombat_Tarot_22_1"));
+        assert_eq!(
+            Host::Yatta.url("UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0"),
+            "https://gi.yatta.moe/assets/UI/furniture/UI_Homeworld_Exterior_Common_Plant_Tree_01_Lod0.png"
+        );
+        assert_eq!(
+            Host::Yatta.url("UI_Home_Suite_Camp_01"),
+            "https://gi.yatta.moe/assets/UI/furnitureSuite/UI_Home_Suite_Camp_01.png"
+        );
+        assert_eq!(
+            Host::Enka.url("UI_RelicIcon_15031_4"),
+            "https://enka.network/ui/UI_RelicIcon_15031_4.png"
+        );
+        assert_eq!(
+            Host::Yatta.url("UI_RelicIcon_15031_4"),
+            "https://gi.yatta.moe/assets/UI/reliquary/UI_RelicIcon_15031_4.png"
+        );
+        assert_eq!(
+            Host::Yatta.url("UI_NameCardPic_Bp1_P"),
+            "https://gi.yatta.moe/assets/UI/namecard/UI_NameCardPic_Bp1_P.png"
+        );
+        assert_eq!(
+            Host::Yatta.url("UI_Buff_Element_Ice"),
+            "https://gi.yatta.moe/assets/UI/UI_Buff_Element_Ice.png"
+        );
+        assert_eq!(
+            Host::Yatta.url("UI_AchievementIcon_A001"),
+            "https://gi.yatta.moe/assets/UI/achievement/UI_AchievementIcon_A001.png"
+        );
+    }
+
+    #[test]
+    fn missing_icons_are_remembered_until_the_version_changes() {
+        let dir = std::env::temp_dir().join(format!("wangsheng-missing-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(read_missing(&dir).is_empty());
+        let names: HashSet<String> = ["UI_ItemIcon_1", "UI_ItemIcon_2"].map(str::to_owned).into();
+        write_missing(&dir, &names).unwrap();
+        let read: HashSet<String> = read_missing(&dir).into_iter().collect();
+        assert_eq!(read, names);
+        fs::write(dir.join(MISSING_FILE), "0.0.0\nUI_ItemIcon_1").unwrap();
+        assert!(read_missing(&dir).is_empty());
+        fs::write(dir.join(MISSING_FILE), format!("{VERSION}\n../x\nUI_A")).unwrap();
+        assert_eq!(read_missing(&dir), ["UI_A"]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_bodies_with_the_png_signature_are_icons() {
+        assert!(is_png(b"\x89PNG\r\n\x1a\nrest"));
+        assert!(!is_png(b"<!DOCTYPE html>"));
+        assert!(!is_png(b"\x89PNG"));
+        assert!(!is_png(b""));
+    }
+
+    #[test]
+    #[ignore = "downloads from the icon hosts"]
+    fn icons_are_downloaded_into_the_cache() {
+        let dir = std::env::temp_dir().join(format!("wangsheng-icons-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let icons = Icons::new().unwrap();
+        for name in ["UI_Buff_Element_Ice", "UI_AvatarIcon_Shougun"] {
+            let downloaded =
+                tauri::async_runtime::block_on(download(&icons.client, &dir, name, true));
+            let Download::Found(bytes) = downloaded else {
+                panic!("{name} was not downloaded");
+            };
+            let cached = fs::read(dir.join(format!("{name}.png"))).unwrap();
+            assert!(cached == bytes, "{name} was cached differently");
+        }
+        let leftovers = fs::read_dir(&dir).unwrap().count();
+        assert_eq!(leftovers, 2);
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

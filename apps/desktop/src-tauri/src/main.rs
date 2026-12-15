@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+//! Wangsheng desktop app: window, commands and app-level services.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+#[cfg(all(unix, not(target_os = "linux")))]
+compile_error!("Wangsheng's Unix support is Linux-only; macOS is not supported yet");
+
+mod background;
+mod capture;
+mod data_location;
+mod hutao;
+mod icons;
+mod logging;
+mod planner;
+mod portable;
+mod reminders;
+mod snapshots;
+#[cfg(windows)]
+mod startup;
+#[cfg(target_os = "linux")]
+#[path = "startup_linux.rs"]
+mod startup;
+mod tasks;
+mod text;
+mod update;
+mod user_agent;
+#[cfg(windows)]
+mod webview2;
+#[cfg(windows)]
+#[expect(
+    unsafe_code,
+    reason = "the app's one Windows FFI module: dialogs, and auto sync's elevation and pipes"
+)]
+mod win;
+#[cfg(target_os = "linux")]
+#[expect(
+    unsafe_code,
+    reason = "the app's Unix FFI module: process scanning and peer credentials"
+)]
+#[path = "win_unix.rs"]
+mod win;
+mod wishes;
+
+use anyhow::Context;
+use tauri::window::Color;
+use tauri::{Manager, Theme};
+use tauri_plugin_decorum::WebviewWindowExt;
+
+/// `--background` of the dark theme in index.css.
+const DARK_BACKGROUND: Color = Color(0x14, 0x1c, 0x30, 0xff);
+
+fn main() {
+    // The elevated capture mode is this exe too, and branches off before
+    // anything of the app's own runs.
+    if let Some(code) = capture::helper::run_if_asked() {
+        std::process::exit(code);
+    }
+    text::init();
+
+    // Any panic ends the app with a dialog. Most startup failures (the window,
+    // the webview, the log directory) are panics inside Tauri, and a panic in
+    // a background thread would otherwise leave a half-working app behind.
+    // Only decoding may fail alone: auto sync then shows it as interrupted.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        default_hook(info);
+        if std::thread::current().name() == Some(capture::DECODER_THREAD) {
+            tracing::error!(
+                message = info.payload_as_str().unwrap_or(""),
+                "decoding panicked"
+            );
+            return;
+        }
+        tracing::error!(%info, "panicked");
+        // The location is a path on the build machine; it goes to the log only.
+        fatal(info.payload_as_str().unwrap_or("unknown error"));
+    }));
+
+    #[cfg(windows)]
+    if !webview2::check() {
+        return;
+    }
+    let portable_dir = portable::detect();
+    if let Some(dir) = portable_dir
+        .as_deref()
+        .filter(|dir| !portable::data_writable(dir))
+    {
+        let text = text::text();
+        let dir = dir.join(portable::DATA_DIR);
+        win::error_box(
+            text.app_name,
+            &text
+                .portable_unwritable
+                .replace("{dir}", &dir.to_string_lossy()),
+        );
+        return;
+    }
+    let mut context = tauri::generate_context!();
+    let location = match &portable_dir {
+        Some(dir) => {
+            portable::apply(&mut context, dir);
+            portable::remove_old_exe();
+            data_location::adopt_legacy_db(&dir.join(portable::DATA_DIR));
+            Some(data_location::DataLocation::fixed(
+                dir.join(portable::DATA_DIR),
+            ))
+        }
+        None => data_location::resolve(&mut context),
+    };
+    let is_portable = portable_dir.is_some();
+    let mode = portable::Mode {
+        portable: is_portable,
+    };
+
+    let result = tauri::Builder::default()
+        // First, so subsequent launches deliver their callback to the existing app.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            let by_windows = startup::launched(&args);
+            if !by_windows {
+                background::show_main(app);
+            }
+        }))
+        .plugin(tauri_plugin_decorum::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(mode)
+        .manage(hutao::ImportState::default())
+        .manage(icons::Icons::new().unwrap_or_else(|err| fatal(&err.to_string())))
+        .register_asynchronous_uri_scheme_protocol(icons::SCHEME, icons::protocol)
+        .setup(move |app| {
+            let guard = logging::init(&app.path().app_log_dir()?)?;
+            app.manage(guard);
+            let data = app.path().app_local_data_dir()?;
+            app.manage(
+                location.unwrap_or_else(|| data_location::DataLocation::fixed(data.clone())),
+            );
+            app.manage(snapshots::Storage::open(data));
+            let window = app
+                .get_webview_window("main")
+                .context("the main window is missing")?;
+            // Frameless window with title bar buttons drawn in the page (see
+            // AppShell). Hovering maximize opens Snap Layouts by simulating
+            // Win+Z, which the user accepted knowingly.
+            window.create_overlay_titlebar()?;
+            // The window starts hidden (tauri.conf.json), so with a dark
+            // system theme it never shows WebView2's white default.
+            if window.theme()? == Theme::Dark {
+                window.set_background_color(Some(DARK_BACKGROUND))?;
+            }
+            // Started by Windows it stays in the tray, if set so.
+            if startup::launched(std::env::args_os()) {
+                background::set_page_shown(app.handle(), false);
+            } else {
+                window.show()?;
+            }
+            background::tray(app.handle())?;
+            background::on_notification_click(app.handle())?;
+            #[cfg(windows)]
+            let owner = window.hwnd().ok().map(|hwnd| hwnd.0 as isize);
+            #[cfg(target_os = "linux")]
+            let owner = None;
+            app.manage(capture::service::AutoSync::spawn(app.handle(), owner));
+            tracing::info!(
+                version = %app.package_info().version,
+                portable = is_portable,
+                "started"
+            );
+            Ok(())
+        })
+        .on_window_event(background::on_window_event)
+        .invoke_handler(tauri::generate_handler![
+            background::notify,
+            background::set_language,
+            background::set_close_quits,
+            startup::start_with_windows,
+            startup::set_start_with_windows,
+            snapshots::import_snapshot,
+            snapshots::keep_snapshot,
+            snapshots::delete_snapshot,
+            snapshots::delete_account,
+            snapshots::list_snapshots,
+            snapshots::snapshot_export,
+            snapshots::session_timeline,
+            data_location::data_dir,
+            data_location::plan_data_dir,
+            data_location::move_data_dir,
+            hutao::scan_hutao,
+            hutao::pick_hutao_folder,
+            hutao::preview_hutao,
+            hutao::cancel_hutao_preview,
+            hutao::import_hutao,
+            hutao::challenge_history,
+            snapshots::open_data_dir,
+            snapshots::open_log_dir,
+            snapshots::open_homepage,
+            snapshots::open_feedback,
+            snapshots::open_video_search,
+            snapshots::open_travelers_tales,
+            snapshots::open_arcana_exchange,
+            planner::planner_data,
+            planner::save_planner_data,
+            tasks::tasks_data,
+            tasks::save_tasks_data,
+            reminders::reminders_data,
+            reminders::save_reminders_data,
+            wishes::wish_records,
+            wishes::wish_uids,
+            wishes::refile_wishes,
+            wishes::delete_wish_archive,
+            wishes::read_wish_file,
+            wishes::import_wish_file,
+            wishes::export_wish_file,
+            wishes::reveal_file,
+            wishes::open_uigf,
+            icons::prefetch_icons,
+            icons::stop_icon_prefetch,
+            update::app_info,
+            capture::service::capture_status,
+            capture::service::capture_changes,
+            capture::service::capture_start,
+            capture::service::capture_stop,
+            capture::service::capture_save_now,
+            capture::settings::sync_settings,
+            capture::settings::set_sync_auto_start,
+            capture::settings::set_capture_method,
+            capture::npcap::open_npcap_page,
+            capture::npcap::check_npcap,
+            capture::settings::sync_grant,
+            capture::settings::set_sync_grant,
+        ])
+        .build(context);
+
+    match result {
+        // The event loop never returns on Windows.
+        Ok(app) => app.run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                on_exit(app);
+            }
+        }),
+        Err(err) => fatal(&err.to_string()),
+    }
+}
+
+/// The app is exiting (not on a fatal error or an installer update, which
+/// exit at once; the capture mode then sees its pipe close and exits too).
+fn on_exit(app: &tauri::AppHandle) {
+    if let Some(sync) = app.try_state::<capture::service::AutoSync>() {
+        sync.shutdown();
+    }
+}
+
+/// Shows the error and exits. The release build has no console, so the
+/// dialog is the only trace the user sees.
+fn fatal(detail: &str) -> ! {
+    let text = text::text();
+    win::error_box(text.app_name, &format!("{}\n{detail}", text.fatal_error));
+    std::process::exit(1)
+}

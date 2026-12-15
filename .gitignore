@@ -1,0 +1,22 @@
+target/
+node_modules/
+dist/
+.env
+*.log
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+.claude/
+.temp/
+
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/capture-pack/
+apps/desktop/src/generated/
+tools/datagen/.cache/
+.workbuddy/
+
+# Game client keys are never committed. Supply your own for a local auto-sync build.
+vendor/teyvat.me-capture/apps/desktop/keys/
+vendor/teyvat.me-capture/crates/protocol/keys/

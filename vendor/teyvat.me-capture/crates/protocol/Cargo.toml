@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 tawan475
+# Portions copyright (c) 2024 IceDynamix and auto-artifactarium contributors
+# See THIRD_PARTY_NOTICES.md.
+
+[package]
+name = "teyvatme-protocol"
+version = "1.4.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[features]
+default = []
+# The `teyvatme-protocol` CLI binary (src/main.rs) and the only dependencies it
+# needs. Library consumers (Teyvat.me) depend on the lib target with default
+# features, so they never build clap or anyhow.
+cli = ["dep:anyhow", "dep:clap"]
+# A whole game login on the wire (`test_login`), for other crates' tests
+# (Teyvat.me's hand-over tests).
+test-support = []
+
+[lib]
+name = "teyvatme_protocol"
+path = "src/lib.rs"
+
+[[bin]]
+name = "teyvatme-protocol"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[dependencies]
+base64 = "0.22"
+etherparse = "0.16.0"
+# Vendored (crates/mhy-kcp): the session hand-over needs a receive-sequence setter.
+kcp = { path = "../mhy-kcp" }
+serde = { version = "1.0.219", features = ["derive"] }
+protobuf = "3.7.1"
+rand_mt = "4.2"
+tracing = "0.1"
+rsa = "0.9"
+
+# CLI-only, enabled by the `cli` feature.
+clap = { version = "4.5.47", features = ["derive"], optional = true }
+anyhow = { version = "1.0.99", optional = true }
+
+[dev-dependencies]
+# Unpacks the Oodle test vectors in tests/data/oodle.
+flate2 = { workspace = true }
+serde_json = "1.0.143"
+
+[build-dependencies]
+protobuf-codegen = "3.7.1"

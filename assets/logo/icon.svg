@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="frame"><rect width="1024" height="1024" rx="200"/></clipPath>
+    <radialGradient id="bg" cx="548" cy="452" r="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3a0f16"/>
+      <stop offset="0.5" stop-color="#1f090e"/>
+      <stop offset="1" stop-color="#0d0507"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="548" cy="452" r="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb347" stop-opacity="0.45"/>
+      <stop offset="0.55" stop-color="#e0452f" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#e0452f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wing" x1="548" y1="260" x2="548" y2="740" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="0.34" stop-color="#ff8a3c"/>
+      <stop offset="0.72" stop-color="#d7362e"/>
+      <stop offset="1" stop-color="#7a1420"/>
+    </linearGradient>
+    <linearGradient id="wingLight" x1="548" y1="280" x2="548" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe6a8"/>
+      <stop offset="0.55" stop-color="#ffb347"/>
+      <stop offset="1" stop-color="#e0452f"/>
+    </linearGradient>
+    <radialGradient id="body" cx="0.45" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#fff1c9"/>
+      <stop offset="0.55" stop-color="#ffc65c"/>
+      <stop offset="1" stop-color="#d98a24"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect class="mg-sky" width="1024" height="1024" fill="url(#bg)"/>
+    <g class="mg-discs" fill="#ffb347" opacity="0.10">
+      <circle cx="548" cy="452" r="330"/>
+      <circle cx="548" cy="452" r="280"/>
+    </g>
+    <circle class="mg-halo" cx="548" cy="452" r="300" fill="url(#halo)"/>
+    <g class="mg-emblem">
+      <ellipse class="mg-shine" cx="548" cy="452" rx="190" ry="250" fill="#ffb347" opacity="0.10"/>
+      <path d="M532 408 C486 330 380 244 268 270 C178 292 164 404 250 470 C330 530 462 528 532 482 Z" fill="url(#wing)"/>
+      <path d="M564 408 C610 330 716 244 828 270 C918 292 932 404 846 470 C766 530 634 528 564 482 Z" fill="url(#wing)"/>
+      <path d="M532 500 C480 540 400 612 372 694 C356 742 388 776 432 760 C500 736 538 650 548 570 Z" fill="url(#wing)"/>
+      <path d="M564 500 C616 540 696 612 724 694 C740 742 708 776 664 760 C596 736 558 650 548 570 Z" fill="url(#wing)"/>
+      <path d="M520 430 C478 370 400 300 316 300 C258 304 242 380 310 434 C366 476 454 482 516 462 Z" fill="url(#wingLight)" opacity="0.55"/>
+      <path d="M576 430 C618 370 696 300 780 300 C838 304 854 380 786 434 C730 476 642 482 580 462 Z" fill="url(#wingLight)" opacity="0.55"/>
+      <path d="M520 520 C480 560 420 620 404 676 C394 706 416 724 442 708 C486 680 516 610 524 560 Z" fill="url(#wingLight)" opacity="0.32"/>
+      <path d="M576 520 C616 560 676 620 692 676 C702 706 680 724 654 708 C610 680 580 610 572 560 Z" fill="url(#wingLight)" opacity="0.32"/>
+      <path d="M548 330 C536 400 536 500 548 574 C560 500 560 400 548 330 Z" fill="url(#body)"/>
+      <circle cx="548" cy="318" r="18" fill="#ffd27a"/>
+      <path d="M548 305 C530 278 512 268 494 266" fill="none" stroke="#ffd27a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M548 305 C566 278 584 268 602 266" fill="none" stroke="#ffd27a" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g class="mg-star" transform="translate(0 0)">
+      <path d="M842 792 L849 822 L876 836 L849 850 L842 880 L835 850 L808 836 L835 822 Z" fill="#ffd27a"/>
+    </g>
+  </g>
+</svg>

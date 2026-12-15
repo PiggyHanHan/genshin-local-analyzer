@@ -1,0 +1,1215 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 Capybara_sea */
+
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "./heroui-overrides.css";
+@import "./controls.css";
+
+/*
+ * Theme, from the app's design canvas: deep blues seeded from #1668DC, glass
+ * panels, thin borders. HeroUI theme variables are overridden; the glass look
+ * is the .glass classes below.
+ */
+@layer base {
+  :root,
+  :host {
+    /* One step below HeroUI's 8px default: cards get 18px (radius x 3), fields 9px. */
+    --radius: 0.375rem;
+    --field-radius: calc(var(--radius) * 1.5);
+    /* HeroUI defaults to borderless fields and drops their shadow in dark mode,
+       which makes checkboxes invisible. */
+    --field-border-width: 1px;
+    --accent: #1668dc;
+    --accent-foreground: #ffffff;
+    /* HeroUI's: a primary button darkens on hover and press, white text stays readable. */
+    --accent-hover: #1259c4;
+  }
+
+  /*
+   * Light. Must come before dark: `:root` and `.dark` have the same
+   * specificity, so whichever comes later wins for both.
+   */
+  :root,
+  .light,
+  [data-theme="light"] {
+    --background: #eef2f9;
+    --foreground: #141c30;
+    --surface: rgb(255 255 255 / 0.82);
+    --surface-foreground: var(--foreground);
+    --surface-secondary: rgb(22 104 220 / 0.06);
+    --muted: #55617c;
+    --field-background: #ffffff;
+    --field-border: #c9d4ea;
+    --border: #d3dcee;
+    --separator: #e0e6f2;
+    --accent-soft: rgb(22 104 220 / 0.12);
+    /*
+     * The three states, the same everywhere, gains and losses too: done (green), a warning
+     * (amber), an error or what is short (red). Each reads as small text on a card.
+     */
+    --ok: #187a4f;
+    --warn: #946000;
+    --err: #c53732;
+    --off: #6b7690;
+    --info: #1459bd;
+    --knob-off: #8792ab;
+    --seg-shadow: 0 1px 3px rgb(20 28 48 / 0.12), 0 1px 2px -1px rgb(20 28 48 / 0.12);
+    --pop-shadow: 0 12px 32px rgb(20 28 48 / 0.14);
+    --drag-shadow: 0 18px 40px rgb(20 28 48 / 0.2);
+    /* Text and icons on solid accent, ok and error fills; on amber fills. */
+    --on-accent: #ffffff;
+    --on-warn: #ffffff;
+  }
+
+  /* Dark: layers lighten upward from hsl(222, 41%, 16%); borders use the same blue-gray hue. */
+  .dark,
+  [data-theme="dark"] {
+    --background: #141c30;
+    --foreground: #e3e9f6;
+    --surface: rgb(30 43 72 / 0.78);
+    --surface-foreground: var(--foreground);
+    --surface-secondary: rgb(170 195 245 / 0.11);
+    --surface-tertiary: rgb(47 67 112 / 0.75);
+    --overlay: #1f2c4b;
+    --overlay-foreground: var(--foreground);
+    --muted: #93a2c3;
+    --default: #2a3b62;
+    --default-foreground: var(--foreground);
+    --field-background: rgb(15 22 40 / 0.75);
+    --field-foreground: var(--foreground);
+    --field-border: #3a4f7e;
+    --border: #304471;
+    --separator: #2a3c64;
+    --segment: #35497a;
+    --overlay-shadow: 0 0 0 1px #3a4f7e inset, 0 8px 24px rgb(0 0 0 / 0.45);
+    --accent-soft: rgb(22 104 220 / 0.22);
+    /* HeroUI's: secondary button and badge text, and every focus ring; the accent is too dark here. */
+    --accent-soft-foreground: #7fb2ff;
+    --focus: #7fb2ff;
+    --ok: #3fbf87;
+    --warn: #e0a53a;
+    --err: #f9736c;
+    --off: #7d8aa8;
+    --info: #7fb2ff;
+    --knob-off: #93a2c3;
+    --seg-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    --pop-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 12px 32px rgb(0 0 0 / 0.45);
+    --drag-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
+    --on-accent: #ffffff;
+    --on-warn: #141c30;
+  }
+
+  /* HeroUI's soft status colors (alert and dialog icons) in the three states above. */
+  :root,
+  .light,
+  [data-theme="light"],
+  .dark,
+  [data-theme="dark"] {
+    --success-soft: color-mix(in oklab, var(--ok) 15%, transparent);
+    --success-soft-foreground: var(--ok);
+    --warning-soft: color-mix(in oklab, var(--warn) 15%, transparent);
+    --warning-soft-foreground: var(--warn);
+    --danger-soft: color-mix(in oklab, var(--err) 15%, transparent);
+    --danger-soft-foreground: var(--err);
+    /* A field's or a clickable card's border under the pointer. */
+    --field-hover: color-mix(in oklab, var(--field-border), var(--foreground) 18%);
+  }
+
+  /* Account pages: links, the 5-star gold, and the Mora and Primogem series. */
+  :root,
+  .light,
+  [data-theme="light"] {
+    --accent-text: #1459bd;
+    --gold-fg: #7d5a0f;
+    --gold-bg: rgb(200 155 60 / 0.16);
+    --c-mora: #9a6f12;
+    --c-primo: #1f72b8;
+    --shadow: 0 1px 2px rgb(20 28 48 / 0.08);
+  }
+  .dark,
+  [data-theme="dark"] {
+    --accent-text: #7fb2ff;
+    --gold-fg: #e5c07b;
+    --gold-bg: rgb(200 155 60 / 0.18);
+    --c-mora: #b88a2e;
+    --c-primo: #3b8fd9;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  }
+
+  /*
+   * Icon boxes by rarity (RarityChip's iconTone): the game's item card colors,
+   * half see-through in the dark theme so they sit softly in its cards.
+   */
+  :root,
+  .light,
+  [data-theme="light"] {
+    --rarity-5-from: #945c2c;
+    --rarity-5-to: #b27330;
+    --rarity-4-from: #5e5789;
+    --rarity-4-to: #9c75b7;
+    --rarity-3-from: #567496;
+    --rarity-3-to: #5392b8;
+    --rarity-2-from: #4b6c67;
+    --rarity-2-to: #519072;
+    --rarity-1-from: #6a6d74;
+    --rarity-1-to: #868586;
+  }
+  .dark,
+  [data-theme="dark"] {
+    --rarity-5-from: rgb(148 92 44 / 0.5);
+    --rarity-5-to: rgb(178 115 48 / 0.5);
+    --rarity-4-from: rgb(94 87 137 / 0.5);
+    --rarity-4-to: rgb(156 117 183 / 0.5);
+    --rarity-3-from: rgb(86 116 150 / 0.5);
+    --rarity-3-to: rgb(83 146 184 / 0.5);
+    --rarity-2-from: rgb(75 108 103 / 0.5);
+    --rarity-2-to: rgb(81 144 114 / 0.5);
+    --rarity-1-from: rgb(106 109 116 / 0.5);
+    --rarity-1-to: rgb(134 133 134 / 0.5);
+  }
+
+  /*
+   * The 4-star purple, and the elements: text colours per theme, and tinted
+   * backgrounds and borders (the same in both) for avatars and filters.
+   */
+  :root,
+  .light,
+  [data-theme="light"] {
+    --purple-fg: #6941b3;
+    --purple-bg: rgb(150 110 230 / 0.14);
+    --el-pyro: #c8402a;
+    --el-hydro: #1f72b8;
+    --el-anemo: #148a74;
+    --el-electro: #7a48c4;
+    --el-dendro: #3f7f1c;
+    --el-cryo: #2a8aa8;
+    --el-geo: #9a6f12;
+  }
+  .dark,
+  [data-theme="dark"] {
+    --purple-fg: #c9b0f7;
+    --purple-bg: rgb(150 110 230 / 0.2);
+    --el-pyro: #f0745c;
+    --el-hydro: #4ea6f0;
+    --el-anemo: #45c9ae;
+    --el-electro: #b48cf0;
+    --el-dendro: #7cc24a;
+    --el-cryo: #8fd3ea;
+    --el-geo: #e0b450;
+  }
+  :root {
+    --el-pyro-bg: rgb(226 83 58 / 0.22);
+    --el-pyro-line: rgb(226 83 58 / 0.55);
+    --el-hydro-bg: rgb(47 143 224 / 0.22);
+    --el-hydro-line: rgb(47 143 224 / 0.55);
+    --el-anemo-bg: rgb(47 179 154 / 0.22);
+    --el-anemo-line: rgb(47 179 154 / 0.55);
+    --el-electro-bg: rgb(155 106 224 / 0.24);
+    --el-electro-line: rgb(155 106 224 / 0.55);
+    --el-dendro-bg: rgb(95 168 52 / 0.22);
+    --el-dendro-line: rgb(95 168 52 / 0.55);
+    --el-cryo-bg: rgb(108 192 220 / 0.24);
+    --el-cryo-line: rgb(108 192 220 / 0.55);
+    --el-geo-bg: rgb(212 162 58 / 0.22);
+    --el-geo-line: rgb(212 162 58 / 0.55);
+  }
+
+  /* Name card art behind the account card's white text; the same in both themes. */
+  :root {
+    --name-card-shade: linear-gradient(
+      90deg,
+      rgb(10 15 30 / 0.62) 0%,
+      rgb(10 15 30 / 0.35) 55%,
+      rgb(10 15 30 / 0.1) 100%
+    );
+    --name-card-text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  }
+
+  /*
+   * Glass, the design's default look: more see-through surfaces and borders
+   * and stronger glows, with the blur and highlights of the .glass classes.
+   * data-glass="off" on <html> turns it off; motion has its own switch.
+   * Light, then dark, which sets every variable light sets. Light borders and
+   * boxes inside panels are tinted, not white: white ones vanish on the panels.
+   */
+  :root:not([data-glass="off"]) {
+    --surface: rgb(255 255 255 / 0.55);
+    --surface-secondary: rgb(22 104 220 / 0.06);
+    --border: rgb(140 160 205 / 0.32);
+    --separator: rgb(110 130 180 / 0.18);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 10px 30px rgb(40 60 110 / 0.1);
+    --glass-inset: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.6);
+    --pop-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 14px 36px rgb(40 60 110 / 0.16);
+    --overlay-glass: rgb(255 255 255 / 0.78);
+  }
+  :root.dark:not([data-glass="off"]) {
+    --surface: rgb(34 48 82 / 0.5);
+    --surface-secondary: rgb(170 195 245 / 0.1);
+    --border: rgb(160 185 235 / 0.22);
+    --separator: rgb(160 185 235 / 0.14);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 10px 30px rgb(5 10 25 / 0.25);
+    --glass-inset: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    --pop-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 14px 36px rgb(5 10 25 / 0.5);
+    --overlay-glass: rgb(31 44 75 / 0.72);
+  }
+}
+
+/* Panels: blurred backdrop and a top highlight; boxes inside them: the highlight only. */
+:root:not([data-glass="off"]) .glass {
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--glass-shadow);
+}
+:root:not([data-glass="off"]) .glass-inset {
+  box-shadow: var(--glass-inset);
+}
+
+/*
+ * GameIcon's glyphs, drawn for the game's dark panels: pale, with see-through
+ * details. A thin dark edge keeps them clear on the light theme.
+ */
+.light .glyph > img {
+  filter: drop-shadow(0 0 0.6px rgb(20 28 48 / 0.9)) drop-shadow(0 0 0.6px rgb(20 28 48 / 0.6))
+    saturate(1.4);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/*
+ * The UI font: Sarasa UI SC for Chinese and English (SIL OFL 1.1, unmodified; `cargo xtask
+ * gen-data` downloads it into generated/fonts, and its license is xtask/licenses/Sarasa-Gothic.txt),
+ * and the system's Segoe UI for the digits 0-9 and the hyphen between them in dates, which Sarasa
+ * spaces wide. Sarasa has no 500 and the app uses no 700, so up to 500 takes the regular face and
+ * 600 and up the semibold one.
+ */
+@font-face {
+  font-family: "Wangsheng Sarasa";
+  font-weight: 100 500;
+  font-display: block;
+  src: url("./generated/fonts/SarasaUiSC-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Wangsheng Sarasa";
+  font-weight: 600 900;
+  font-display: block;
+  src: url("./generated/fonts/SarasaUiSC-SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Wangsheng Digits";
+  font-weight: 100 500;
+  src: local("Segoe UI");
+  unicode-range: U+002D, U+0030-0039;
+}
+@font-face {
+  font-family: "Wangsheng Digits";
+  font-weight: 600 900;
+  src: local("Segoe UI Semibold");
+  unicode-range: U+002D, U+0030-0039;
+}
+
+@theme {
+  --font-sans:
+    "Wangsheng Digits", "Wangsheng Sarasa", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+}
+
+/*
+ * Soft glows behind everything, as in the design: blue at the top right,
+ * violet at the bottom left. Each is on its own fixed layer, oversized so its
+ * edges never show (so 71.5% 14.6% of the layer is the design's 78% 4% of the
+ * window), and drifts, swells and breathes on its own slow cycle; only
+ * transform and opacity change. Fainter in the light theme, and kept faint
+ * enough that text over them stays easy to read.
+ */
+:root,
+.light,
+[data-theme="light"] {
+  --glow-a: rgb(22 104 220 / 0.2);
+  --glow-b: rgb(130 100 230 / 0.18);
+}
+.dark,
+[data-theme="dark"] {
+  --glow-a: rgb(22 104 220 / 0.26);
+  --glow-b: rgb(120 80 220 / 0.2);
+}
+/* Stronger under glass, so the blur has some colour to show. */
+:root:not([data-glass="off"]) {
+  --glow-a: rgb(22 104 220 / 0.26);
+  --glow-b: rgb(130 100 230 / 0.22);
+}
+:root.dark:not([data-glass="off"]) {
+  --glow-a: rgb(22 104 220 / 0.36);
+  --glow-b: rgb(120 80 220 / 0.28);
+}
+/* The glows stay still: drifting, they had every glass panel's blur redrawn
+   each frame, which games running beside the app felt. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  z-index: -1;
+  pointer-events: none;
+}
+body::before {
+  background: radial-gradient(900px 520px at 71.5% 14.6%, var(--glow-a), transparent 65%);
+}
+body::after {
+  background: radial-gradient(760px 480px at 16.2% 85.4%, var(--glow-b), transparent 65%);
+}
+
+/*
+ * Window buttons injected by tauri-plugin-decorum. Its own stylesheet comes
+ * later, so the element-qualified selectors are what win here.
+ */
+button.decorum-tb-btn {
+  width: 46px;
+  height: 100%;
+  color: var(--foreground);
+}
+button.decorum-tb-btn:hover {
+  background-color: var(--default);
+}
+button#decorum-tb-close:hover {
+  color: #ffffff;
+  /* biome-ignore lint/complexity/noImportantStyles: decorum's own close-button rule is !important */
+  background-color: #c42b1c !important;
+}
+
+/*
+ * Motion: small, ease-out, and none at all when the OS asks for reduced
+ * motion or data-reduce-motion="true" is set on <html>, the app's motion switch
+ * (the components add motion-reduce: variants, which HeroUI matches to both;
+ * revealFrom and the CSS here check both too).
+ */
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /*
+   * Controls take animate-ui's curves and springs (RULES 5); the springs are
+   * sampled into linear() and each carries its full duration.
+   */
+  --mg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mg-ease-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --mg-ease-away: cubic-bezier(0.33, 0.17, 0.67, 0.5);
+  --mg-ease-enter: cubic-bezier(0.25, 0.1, 0.35, 1);
+  --mg-ease-fill: cubic-bezier(0.4, 0, 0.2, 1);
+  --mg-ease-resize: cubic-bezier(0.4, 0, 0.1, 1);
+  --mg-spring-press: 400ms
+    linear(
+      0,
+      0.026 2.6%,
+      0.094 5.1%,
+      0.188 7.7%,
+      0.634 17.9%,
+      0.731 20.5%,
+      0.816 23.1%,
+      0.887 25.6%,
+      0.945 28.2%,
+      1.024 33.3%,
+      1.063 38.5%,
+      1.073 43.6%,
+      1.004 71.8%,
+      0.995 84.6%,
+      1
+    );
+  --mg-spring-pop: 450ms
+    linear(
+      0,
+      0.019 2.3%,
+      0.068 4.5%,
+      0.139 6.8%,
+      0.579 18.2%,
+      0.728 22.7%,
+      0.79 25%,
+      0.89 29.5%,
+      0.928 31.8%,
+      0.983 36.4%,
+      1.025 43.2%,
+      1.037 50%,
+      1.005 79.5%,
+      1
+    );
+  /* Damping ratio 0.76: peaks at 1.025 after 160 ms, settled by 300 ms. */
+  --mg-spring-dialog: 300ms
+    linear(
+      0,
+      0.007 1.3%,
+      0.026 2.7%,
+      0.055 4%,
+      0.102 5.7%,
+      0.146 7%,
+      0.207 8.7%,
+      0.442 14.7%,
+      0.554 17.7%,
+      0.655 20.7%,
+      0.743 23.7%,
+      0.816 26.7%,
+      0.876 29.7%,
+      0.922 32.7%,
+      0.961 36%,
+      0.989 39.3%,
+      1.007 42.7%,
+      1.018 46.3%,
+      1.024 50.7%,
+      1.025 53.3%,
+      1.023 57.7%,
+      1.004 81.3%,
+      1
+    );
+  --mg-spring-toast: 550ms
+    linear(
+      0,
+      0.013 1.9%,
+      0.049 3.7%,
+      0.102 5.6%,
+      0.238 9.3%,
+      0.466 14.8%,
+      0.609 18.5%,
+      0.785 24.1%,
+      0.908 29.6%,
+      0.984 35.2%,
+      1.023 40.7%,
+      1.039 48.1%,
+      1.004 77.8%,
+      1
+    );
+  --mg-spring-selection: 500ms
+    linear(
+      0,
+      0.014 2%,
+      0.051 4.1%,
+      0.104 6.1%,
+      0.511 18.4%,
+      0.681 24.5%,
+      0.806 30.6%,
+      0.867 34.7%,
+      0.912 38.8%,
+      0.967 46.9%,
+      0.996 57.1%,
+      1.004 69.4%,
+      1
+    );
+  --mg-spring-highlight: 350ms
+    linear(
+      0,
+      0.023 2.9%,
+      0.081 5.9%,
+      0.159 8.8%,
+      0.51 20.6%,
+      0.655 26.5%,
+      0.768 32.4%,
+      0.813 35.3%,
+      0.882 41.2%,
+      0.946 50%,
+      0.985 61.8%,
+      1 76.5%,
+      1
+    );
+  --mg-spring-thumb: 500ms
+    linear(
+      0,
+      0.014 2%,
+      0.053 4.1%,
+      0.108 6.1%,
+      0.251 10.2%,
+      0.561 18.4%,
+      0.753 24.5%,
+      0.805 26.5%,
+      0.89 30.6%,
+      0.975 36.7%,
+      1.019 42.9%,
+      1.038 51%,
+      1.005 81.6%,
+      1
+    );
+  /* For rolling numbers: no overshoot, within 0.1% of the end at 535 ms. */
+  --mg-spring-num: 535ms
+    linear(
+      0,
+      0.002 0.6%,
+      0.008 1.1%,
+      0.017 1.7%,
+      0.03 2.2%,
+      0.049 3%,
+      0.072 3.7%,
+      0.105 4.7%,
+      0.154 6%,
+      0.268 8.8%,
+      0.35 10.8%,
+      0.414 12.5%,
+      0.467 14%,
+      0.517 15.5%,
+      0.563 17%,
+      0.605 18.5%,
+      0.644 20%,
+      0.679 21.5%,
+      0.715 23.2%,
+      0.748 24.9%,
+      0.776 26.5%,
+      0.805 28.4%,
+      0.832 30.5%,
+      0.855 32.5%,
+      0.877 34.8%,
+      0.897 37.2%,
+      0.916 40%,
+      0.933 43%,
+      0.948 46.4%,
+      0.961 50.3%,
+      0.972 55%,
+      0.982 60.6%,
+      0.989 67.7%,
+      0.995 77.4%,
+      0.998 92.5%,
+      0.999 99.8%,
+      1
+    );
+}
+
+/*
+ * How far a control's fill and border are pressed in (heroui-overrides.css).
+ * Registered, so it eases frame by frame on the main thread instead of the
+ * compositor, which would redraw the text above it with grayscale smoothing.
+ */
+@property --mg-press {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+/*
+ * A page that comes into view lets its blocks (the children of its root
+ * element) rise into focus one after another: from slightly below, a little
+ * small and out of focus. AppShell marks pages with data-page and sets
+ * --page-shift by which way the user moved in the menu. Pages are hidden with
+ * display:none, so the starting style applies again each time a page is shown.
+ *
+ * On a switch the old page stays a moment behind the new one (AppShell marks
+ * it data-leaving), and its blocks drop back out of focus while the new
+ * page's blocks rise in front of them. No view transition: in its images the
+ * glass panels have nothing behind them to blur, and change colour when it
+ * starts and ends. Transitions, not animations, so a page that is switched
+ * back before it is done turns around from where it is.
+ *
+ * A block that holds glass panels (a row or grid of cards) stays put and its
+ * panels and other parts move instead: blur and opacity on an ancestor would
+ * cut the panels off from the glow behind them. They share their block's
+ * delay through --rise-delay.
+ *
+ * Size and blur settle in 160 ms, the blur linearly, which keeps it close to
+ * the 480 ms curve while it shows, and the block still slides on: Chromium
+ * draws a block under a filter at a whole pixel, and the edges of a scaled one
+ * a little differently, so ending them with the slide moved what sits between
+ * pixels as it came to rest. The size is the scale property so that it can
+ * end before the slide.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) {
+    [data-page] > * > :not(:has(.glass)),
+    [data-page] > * > :has(.glass) > :not(:has(.glass)),
+    [data-page] > * > :has(.glass) .glass {
+      /* The border and fill too, quick and at once: this replaces a card's own hover transition. */
+      transition-property: opacity, transform, scale, filter, border-color, background-color;
+      transition-duration: 480ms, 480ms, 160ms, 160ms, 150ms, 150ms;
+      transition-timing-function:
+        var(--ease-out-soft), var(--ease-out-soft), ease-out, linear, var(--ease-out-soft),
+        var(--ease-out-soft);
+      transition-delay:
+        var(--rise-delay, 0ms), var(--rise-delay, 0ms), var(--rise-delay, 0ms),
+        var(--rise-delay, 0ms), 0ms, 0ms;
+    }
+    [data-page] > * > :nth-child(2) {
+      --rise-delay: 70ms;
+    }
+    [data-page] > * > :nth-child(3) {
+      --rise-delay: 140ms;
+    }
+    [data-page] > * > :nth-child(n + 4) {
+      --rise-delay: 210ms;
+    }
+    [data-page][data-leaving] > * > :not(:has(.glass)),
+    [data-page][data-leaving] > * > :has(.glass) > :not(:has(.glass)),
+    [data-page][data-leaving] > * > :has(.glass) .glass {
+      opacity: 0;
+      transform: scale(0.96);
+      filter: blur(10px);
+      transition-duration: 420ms;
+      transition-timing-function: ease-in;
+      transition-delay: 0ms;
+    }
+  }
+  /* Not on an item a reorder moves in the page (lib/useDragOrder.ts): it is styled as if new. */
+  @starting-style {
+    :root:not([data-reduce-motion="true"]) {
+      [data-page] > * > :not(:has(.glass)):not([data-moved], [data-moved] *),
+      [data-page] > * > :has(.glass) > :not(:has(.glass)):not([data-moved], [data-moved] *),
+      [data-page] > * > :has(.glass) .glass:not([data-moved], [data-moved] *) {
+        opacity: 0;
+        transform: translateY(var(--page-shift, 12px));
+        scale: 0.985;
+        filter: blur(6px);
+      }
+    }
+  }
+}
+
+/*
+ * Under the home page's welcome, as the logo's intro settles, the letter's
+ * lines surface one by one, then the first steps: each rises from below,
+ * blurred, into focus, like out of water. The page is hidden, not unmounted,
+ * between visits, so it plays again with the logo on each one.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) :is(.letter-line, .first-steps) {
+    animation: surface 1100ms var(--ease-out-soft) 1600ms backwards;
+  }
+  :root:not([data-reduce-motion="true"]) .letter-line:nth-child(2) {
+    animation-delay: 2050ms;
+  }
+  :root:not([data-reduce-motion="true"]) .letter-line:nth-child(3) {
+    animation-delay: 2500ms;
+  }
+  :root:not([data-reduce-motion="true"]) .first-steps {
+    animation-delay: 3100ms;
+  }
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+    filter: blur(8px);
+  }
+}
+
+/* The welcome guide's progress dot grows (its steps switch as tab panels do). */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) .welcome-dot {
+    transition-property: transform, background-color;
+    transition-duration: 200ms;
+    transition-timing-function: var(--ease-out-soft);
+  }
+}
+
+/*
+ * Rows that appear inside a card (a list growing, a new snapshot) fade up, not
+ * again as it moves, nor when what holds them comes in as a whole (a tab panel
+ * entering, a fold opening, a block taking another's place: data-arriving).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) [data-rise] {
+    transition-property: opacity, transform;
+    transition-duration: 240ms;
+    transition-timing-function: var(--ease-out-soft);
+  }
+  @starting-style {
+    :root:not([data-reduce-motion="true"])
+      [data-rise]:not([data-moved], [data-moved] *, [data-entering] *, [data-arriving] *) {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+/*
+ * Reordering by drag (lib/useDragOrder.ts): items show they can be grabbed,
+ * and the one held is lifted, its deeper shadow on a layer that fades in, as
+ * only opacity and transforms move.
+ */
+[data-drag-item] {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+}
+/* Over the controls in it too: unlayered, it wins over their cursor utilities as it is. */
+[data-dragging],
+:where([data-dragging] *) {
+  cursor: grabbing;
+}
+[data-drag-item]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--drag-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-dragging]::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) [data-drag-item]::after {
+    transition: opacity 200ms var(--ease-out-soft);
+  }
+}
+
+/*
+ * A planner card the upgrade panel jumps to shows its outline a moment
+ * (PlannerPage's FLASH_MS): fading in and out, or just there with motion off.
+ * An animation, as the page's rise transition takes over the card's own.
+ */
+[data-flash] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) [data-flash] {
+    animation: goal-flash 1600ms ease-in-out both;
+  }
+}
+@keyframes goal-flash {
+  from,
+  to {
+    outline-color: transparent;
+  }
+  25%,
+  60% {
+    outline-color: var(--accent);
+  }
+}
+
+/*
+ * Theme switch (revealFrom in lib/motion.ts): the new theme spreads from the
+ * toggle as a circle with a soft 120px edge over a still image of the old
+ * one. HeroUI's base styles take the page out of view transitions
+ * (view-transition-name: none on :root) so it stays interactive during
+ * theirs, which leaves nothing to reveal; the reveal puts the page back in for
+ * its own duration only.
+ */
+@property --reveal {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes reveal {
+  to {
+    --reveal: calc(var(--reveal-r) + 120px);
+  }
+}
+
+:root:active-view-transition-type(reveal) {
+  view-transition-name: root;
+}
+:root:active-view-transition-type(reveal)::view-transition-old(root),
+:root:active-view-transition-type(reveal)::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root:active-view-transition-type(reveal)::view-transition-new(root) {
+  mask-image: radial-gradient(
+    circle at var(--reveal-x) var(--reveal-y),
+    #000 calc(var(--reveal) - 120px),
+    transparent var(--reveal)
+  );
+  animation: reveal 650ms cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+
+/* The message center's bell swings once, about its top, when a message arrives. */
+@keyframes bell-ring {
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  45% {
+    transform: rotate(8deg);
+  }
+  60% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+}
+
+/*
+ * Dialogs look like the popovers: see-through and blurred with glass on,
+ * solid with it off. HeroUI fades the backdrop and the positioning wrapper,
+ * both ancestors of the dialog, and an ancestor's opacity cuts the glass off
+ * from what is behind it. So the backdrop fades only its color, the wrapper
+ * stays still, and the dialog itself flips up from -10deg and unblurs on one
+ * spring (RULES 5). The backdrop's exit, as long as the dialog's, keeps both
+ * mounted until it ends.
+ */
+.alert-dialog__dialog {
+  border: 1px solid var(--border);
+  background: var(--overlay-glass, var(--overlay));
+  box-shadow: var(--pop-shadow);
+}
+:root:not([data-glass="off"]) .alert-dialog__dialog {
+  backdrop-filter: blur(18px) saturate(150%);
+}
+/* A light scrim with glass on: HeroUI's 60% black left the glass nothing but
+   black to show through, so a dialog looked solid. */
+:root:not([data-glass="off"]) .alert-dialog__backdrop {
+  background-color: rgb(0 0 0 / 0.2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) {
+    .alert-dialog__backdrop[data-entering="true"] {
+      animation: dialog-scrim-in 250ms var(--mg-ease-soft);
+    }
+    .alert-dialog__backdrop[data-exiting="true"] {
+      pointer-events: none;
+      animation: dialog-scrim-out 200ms var(--mg-ease-soft) forwards;
+    }
+    .alert-dialog__container[data-entering="true"],
+    .alert-dialog__container[data-exiting="true"] {
+      animation: none;
+    }
+    .alert-dialog__dialog {
+      --mg-b: 4px;
+      animation:
+        mg-fade-in 200ms var(--mg-ease-soft) backwards,
+        dialog-flip-in var(--mg-spring-dialog) backwards,
+        mg-blur-in var(--mg-spring-dialog) backwards;
+    }
+    /* Until react-aria shows the backdrop (two frames on a touch screen, hidden
+       with inline styles) the dialog waits, so the two start together. */
+    .alert-dialog__backdrop[style*="inset(50%)"] .alert-dialog__dialog {
+      animation-play-state: paused;
+    }
+  }
+}
+/* The dialog's exit starts from where its entry has got to, so it runs in
+   lib/dialogExit.ts. */
+.alert-dialog__container[data-exiting="true"] > .alert-dialog__dialog {
+  pointer-events: none;
+}
+@keyframes dialog-scrim-in {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes dialog-scrim-out {
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes dialog-flip-in {
+  from {
+    transform: perspective(500px) rotateX(-10deg) scale(0.8);
+  }
+  to {
+    transform: perspective(500px) rotateX(0deg) scale(1);
+  }
+}
+
+/*
+ * HeroUI's toasts, as in the design: a solid panel with the icon, the text
+ * with its buttons under it, and a close button that always shows.
+ */
+.toast {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  padding: 12px 10px 12px 14px;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--overlay);
+  box-shadow: var(--pop-shadow);
+  font-size: 13px;
+  /* HeroUI's stacking offset, as a translate so that a scale can go on its own. */
+  transform: none;
+  translate: 0 calc(var(--dir, 1) * (var(--toast-y) + var(--toast-enter)));
+}
+/* Always a list (isExpanded): HeroUI still folds one closing toast behind the last one left. */
+.toast:not([data-frontmost="true"]):not([data-expanded="true"]) {
+  --toast-y: var(--offset-expanded, 0px);
+  height: var(--toast-height, auto);
+  > :not([data-slot="toast-close"]) {
+    opacity: 1;
+  }
+}
+.toast__indicator {
+  margin-top: 1px;
+  padding: 0;
+  color: var(--info);
+}
+.toast--success .toast__indicator {
+  color: var(--ok);
+}
+.toast--warning .toast__indicator {
+  color: var(--warn);
+}
+.toast--danger .toast__indicator {
+  color: var(--err);
+}
+.toast__content {
+  align-self: start;
+}
+.toast__title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.toast:is(.toast--success, .toast--warning, .toast--danger) .toast__title {
+  color: var(--overlay-foreground);
+}
+.toast__description {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.toast .toast__close-button {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+  width: 24px;
+  height: 24px;
+  margin-top: -2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  opacity: 1;
+  pointer-events: auto;
+  [data-slot="close-button-icon"] {
+    width: 14px;
+    height: 14px;
+  }
+  @media (hover: hover) {
+    &:hover,
+    &[data-hovered="true"] {
+      background: var(--default);
+      color: var(--foreground);
+    }
+  }
+}
+/*
+ * Motion (RULES 5): a new toast springs up from a full height below, its scale,
+ * blur and fade settled first; the others slide to their new places, and a
+ * toast whose text changes slides to its new height. One closing shrinks and
+ * fades where it is. HeroUI's own transitions are cut off with motion off.
+ */
+:root[data-reduce-motion="true"] :is(.toast, .toast > *, .toast__indicator > *) {
+  transition: none;
+  animation: none;
+}
+:root[data-reduce-motion="true"] .toast {
+  --toast-enter: 0%;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .toast {
+    --toast-enter: 0%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) {
+    .toast {
+      --mg-b: 4px;
+      transition:
+        translate var(--mg-spring-toast),
+        height var(--mg-spring-toast),
+        opacity 200ms var(--mg-ease-out);
+      animation:
+        mg-fade-in 180ms var(--mg-ease-out) backwards,
+        toast-scale-in 180ms var(--mg-ease-out) backwards,
+        mg-blur-in 180ms var(--mg-ease-out) backwards;
+    }
+    /*
+     * Closed on the way in, it carries on rising as it goes. HeroUI's own
+     * opacity 0 fades it, so one hidden past the third stays hidden.
+     */
+    .toast[data-exiting="true"] {
+      --toast-enter: 0%;
+      pointer-events: none;
+      transition:
+        translate var(--mg-spring-toast),
+        height var(--mg-spring-toast),
+        opacity 200ms var(--mg-ease-away);
+      animation:
+        mg-fade-in 180ms var(--mg-ease-out) backwards,
+        toast-scale-in 180ms var(--mg-ease-out) backwards,
+        mg-blur-in 180ms var(--mg-ease-out) backwards,
+        toast-out 200ms var(--mg-ease-away) forwards;
+    }
+  }
+}
+@keyframes toast-scale-in {
+  from {
+    scale: 0.96;
+  }
+}
+@keyframes toast-out {
+  to {
+    scale: 0.96;
+    filter: blur(4px);
+  }
+}
+
+/* Tabular figures so numbers line up in tables. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Thin, rounded scrollbars in the theme's blue-gray, darker on hover. Light
+ * comes first for the same reason as above. --scrollbar-thumb shares its name
+ * with HeroUI's own variable on purpose, so HeroUI tables match.
+ * Only scroll boxes darken: a hover style on every element repaints the
+ * hovered text, and in the side menu's panel that repaint lands it up to a
+ * pixel off the rest, so the text jumps.
+ */
+:root,
+.light,
+[data-theme="light"] {
+  --scrollbar-thumb: rgb(84 104 145 / 0.32);
+  --scrollbar-thumb-hover: rgb(84 104 145 / 0.55);
+}
+.dark,
+[data-theme="dark"] {
+  --scrollbar-thumb: rgb(147 162 195 / 0.24);
+  --scrollbar-thumb-hover: rgb(147 162 195 / 0.45);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+:is(
+  [class*="overflow-auto"],
+  [class*="overflow-x-auto"],
+  [class*="overflow-y-auto"],
+  [class*="overflow-scroll"],
+  [class*="overflow-x-scroll"],
+  [class*="overflow-y-scroll"]
+):hover {
+  scrollbar-color: var(--scrollbar-thumb-hover) transparent;
+}
+
+/*
+ * The Lunar Arcana page: hovering a held card's compact face (or focusing its
+ * card) shows its full art over it, larger than the face and over the cards
+ * next to it, while the other faces dim. The art grows with a registered
+ * property, drawn on the main thread: a compositor scale ends a pixel off.
+ * Both images draw the same frame at the same pixel size, so the art starts
+ * with its frame on the face's frame, then grows a little.
+ * Its card stays above the others until the art has faded.
+ */
+@property --arcana-scale {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+/* The tilt toward the pointer, set from the page while it moves over the face. */
+@property --arcana-rx {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --arcana-ry {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer components {
+  .arcana-card {
+    position: relative;
+    z-index: 1;
+  }
+  .arcana-card:has(.arcana-face[data-held]:hover),
+  .arcana-card:focus-visible {
+    z-index: 10;
+  }
+  .arcana-face {
+    position: relative;
+    display: block;
+    width: 120px;
+    height: 310px;
+  }
+  .arcana-grid:is(:has(.arcana-face[data-held]:hover), :has(.arcana-card:focus-visible [data-held]))
+    .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
+    opacity: 0.45;
+  }
+  .arcana-face > img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    pointer-events: none;
+  }
+  .arcana-compact {
+    inset: 0;
+    width: 120px;
+    height: 310px;
+  }
+  .arcana-art {
+    z-index: 1;
+    top: 0;
+    left: -44px;
+    width: 208px;
+    height: 311px;
+    opacity: 0;
+    scale: var(--arcana-scale);
+  }
+  .arcana-face:hover > .arcana-art,
+  .arcana-card:focus-visible .arcana-art {
+    opacity: 1;
+    --arcana-scale: 1.06;
+  }
+  .arcana-face:hover > .arcana-art ~ .arcana-compact,
+  .arcana-card:focus-visible .arcana-art ~ .arcana-compact {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduce-motion="true"]) {
+      .arcana-card {
+        transition: z-index 300ms linear;
+      }
+      .arcana-card:has(.arcana-face[data-held]:hover),
+      .arcana-card:focus-visible {
+        transition: z-index 0s;
+      }
+      /* Others dim at once and light up again a moment after. */
+      .arcana-face {
+        transition: opacity 220ms var(--mg-ease-soft) 120ms;
+      }
+      .arcana-grid:is(
+          :has(.arcana-face[data-held]:hover),
+          :has(.arcana-card:focus-visible [data-held])
+        )
+        .arcana-face:not(:hover, .arcana-card:focus-visible > *) {
+        transition-delay: 0s;
+      }
+      .arcana-face:hover {
+        transition: opacity 120ms var(--mg-ease-out) 0s;
+      }
+      .arcana-compact {
+        transition: opacity 140ms var(--mg-ease-soft);
+      }
+      .arcana-art {
+        transform: perspective(700px) rotateX(var(--arcana-rx)) rotateY(var(--arcana-ry));
+        transition:
+          opacity 200ms var(--mg-ease-soft),
+          --arcana-scale 260ms var(--mg-ease-soft),
+          --arcana-rx var(--mg-spring-pop),
+          --arcana-ry var(--mg-spring-pop);
+      }
+      .arcana-face:hover > .arcana-art,
+      .arcana-card:focus-visible .arcana-art {
+        transition:
+          opacity 220ms var(--mg-ease-out),
+          --arcana-scale var(--mg-spring-pop),
+          --arcana-rx 150ms var(--mg-ease-out),
+          --arcana-ry 150ms var(--mg-ease-out);
+      }
+      /* The face goes 80 ms after the art starts, so no gap shows between them. */
+      .arcana-face:hover > .arcana-art ~ .arcana-compact,
+      .arcana-card:focus-visible .arcana-art ~ .arcana-compact {
+        transition: opacity 140ms var(--mg-ease-soft) 80ms;
+      }
+    }
+  }
+}

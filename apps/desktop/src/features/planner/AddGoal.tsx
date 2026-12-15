@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+import { AlertDialog, Button } from "@heroui/react"
+import { useMemo, useState } from "react"
+import { CheckboxField } from "@/components/CheckboxField"
+import { SearchBox } from "@/components/SearchBox"
+import type { Account } from "@/domain/account"
+import type { Plan } from "@/domain/plan"
+import { text } from "@/i18n"
+import {
+  characterOptions,
+  customGoal,
+  type Filters,
+  type NewGoal,
+  NO_FILTERS,
+  shownOptions,
+  weaponOptions,
+  wieldedWeapon,
+  withExpBoost,
+} from "./addOptions"
+import { GoalPicker } from "./GoalPicker"
+
+const t = text.planner
+
+/** A new goal of a kind, or, with `replacing`, the released one a custom goal turns into. */
+export type Adding = { kind: "character" | "weapon"; replacing?: string }
+
+type Props = {
+  adding: Adding | null
+  account: Account
+  plan: Plan
+  onClose: () => void
+  /** `weapon`: the one the character wields, added after it. */
+  onAdd: (goal: NewGoal, weapon?: NewGoal) => void
+}
+
+/**
+ * Tiles of the account's characters or weapons first, the highest level first,
+ * then the game's others, to pick one; one not out yet heads them, and planned
+ * ones are left out. A
+ * custom goal keeps its EXP boost when it turns into a real one, so the boost
+ * is offered only for a new weapon.
+ */
+export function AddGoal({ adding, account, plan, onClose, onAdd }: Props) {
+  const [query, setQuery] = useState("")
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [boost, setBoost] = useState(false)
+  const [withWeapon, setWithWeapon] = useState(true)
+  // The last one stays rendered while the dialog fades out.
+  const [shown, setShown] = useState(adding)
+  if (adding && adding !== shown) setShown(adding)
+  const kind = shown?.kind
+  const replacing = shown?.replacing !== undefined
+  const options = useMemo(() => {
+    if (kind === undefined) return []
+    return kind === "weapon" ? weaponOptions(account, plan) : characterOptions(account, plan)
+  }, [kind, account, plan])
+  const reset = () => {
+    setQuery("")
+    setFilters(NO_FILTERS)
+    setBoost(false)
+    setWithWeapon(true)
+  }
+  const pick = (goal: NewGoal) => {
+    reset()
+    const weapon =
+      withWeapon && !replacing && goal.kind === "character"
+        ? wieldedWeapon(account, plan, goal.key)
+        : undefined
+    onAdd(withExpBoost(goal, boost), weapon)
+  }
+  return (
+    <AlertDialog
+      isOpen={adding !== null}
+      onOpenChange={open => {
+        if (open) return
+        reset()
+        onClose()
+      }}
+    >
+      <AlertDialog.Backdrop isDismissable isKeyboardDismissDisabled={false}>
+        <AlertDialog.Container>
+          {/* A fixed size, with the grid's height in GoalPicker, so searching does not move it. */}
+          <AlertDialog.Dialog className="w-[720px] max-w-full">
+            <AlertDialog.Header>
+              <AlertDialog.Heading>
+                {kind && (replacing ? t.replace[kind] : t.addTitle[kind])}
+              </AlertDialog.Heading>
+            </AlertDialog.Header>
+            <AlertDialog.Body className="flex flex-col gap-3">
+              {kind && (
+                <>
+                  <div className="flex items-center gap-2">
+                    {/* In a dialog the box fills the row rather than keeping its 180 px. */}
+                    <SearchBox
+                      value={query}
+                      onChange={setQuery}
+                      label={t.search}
+                      className="min-w-0 flex-1"
+                    />
+                    <CheckboxField
+                      checked={filters.unmaxed}
+                      label={t.onlyUnmaxed}
+                      onChange={unmaxed => setFilters({ ...filters, unmaxed })}
+                    />
+                    {kind === "weapon" && (
+                      <CheckboxField
+                        checked={filters.equipped}
+                        label={t.onlyEquipped}
+                        onChange={equipped => setFilters({ ...filters, equipped })}
+                      />
+                    )}
+                    {kind === "character" && !replacing && (
+                      <CheckboxField
+                        checked={withWeapon}
+                        label={t.withWeapon}
+                        onChange={setWithWeapon}
+                      />
+                    )}
+                    {kind === "weapon" && !replacing && (
+                      <CheckboxField checked={boost} label={t.expBoost} onChange={setBoost} />
+                    )}
+                  </div>
+                  <GoalPicker
+                    kind={kind}
+                    options={shownOptions(options, query, filters)}
+                    filters={filters}
+                    onFilters={setFilters}
+                    onClear={
+                      query === "" &&
+                      Object.values(filters).every(value => value === null || value === false)
+                        ? undefined
+                        : () => {
+                            setQuery("")
+                            setFilters(NO_FILTERS)
+                          }
+                    }
+                    onCustom={replacing ? undefined : () => pick(customGoal(kind, plan.defaults))}
+                    onPick={option => pick(option.goal())}
+                  />
+                </>
+              )}
+            </AlertDialog.Body>
+            <AlertDialog.Footer>
+              <Button slot="close" variant="secondary">
+                {t.close}
+              </Button>
+            </AlertDialog.Footer>
+          </AlertDialog.Dialog>
+        </AlertDialog.Container>
+      </AlertDialog.Backdrop>
+    </AlertDialog>
+  )
+}
