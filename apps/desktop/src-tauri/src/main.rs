@@ -50,7 +50,7 @@ use tauri::{Manager, Theme};
 use tauri_plugin_decorum::WebviewWindowExt;
 
 /// `--background` of the dark theme in index.css.
-const DARK_BACKGROUND: Color = Color(0x14, 0x1c, 0x30, 0xff);
+const DARK_BACKGROUND: Color = Color(0x1b, 0x11, 0x13, 0xff);
 
 fn main() {
     // The elevated capture mode is this exe too, and branches off before

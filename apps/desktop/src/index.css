@@ -7,9 +7,9 @@
 @import "./controls.css";
 
 /*
- * Theme, from the app's design canvas: deep blues seeded from #1668DC, glass
- * panels, thin borders. HeroUI theme variables are overridden; the glass look
- * is the .glass classes below.
+ * Theme, from the app's design canvas, warmed to Hu Tao's pyro red: deep reds
+ * seeded from #B3202B, glass panels, thin borders. HeroUI theme variables are
+ * overridden; the glass look is the .glass classes below.
  */
 @layer base {
   :root,
@@ -20,10 +20,10 @@
     /* HeroUI defaults to borderless fields and drops their shadow in dark mode,
        which makes checkboxes invisible. */
     --field-border-width: 1px;
-    --accent: #1668dc;
+    --accent: #b3202b;
     --accent-foreground: #ffffff;
     /* HeroUI's: a primary button darkens on hover and press, white text stays readable. */
-    --accent-hover: #1259c4;
+    --accent-hover: #931a23;
   }
 
   /*
@@ -33,17 +33,17 @@
   :root,
   .light,
   [data-theme="light"] {
-    --background: #eef2f9;
-    --foreground: #141c30;
+    --background: #f8efee;
+    --foreground: #2b181a;
     --surface: rgb(255 255 255 / 0.82);
     --surface-foreground: var(--foreground);
-    --surface-secondary: rgb(22 104 220 / 0.06);
-    --muted: #55617c;
+    --surface-secondary: rgb(179 32 43 / 0.06);
+    --muted: #7c5e61;
     --field-background: #ffffff;
-    --field-border: #c9d4ea;
-    --border: #d3dcee;
-    --separator: #e0e6f2;
-    --accent-soft: rgb(22 104 220 / 0.12);
+    --field-border: #e6cbc9;
+    --border: #ead4d2;
+    --separator: #f0dddb;
+    --accent-soft: rgb(179 32 43 / 0.12);
     /*
      * The three states, the same everywhere, gains and losses too: done (green), a warning
      * (amber), an error or what is short (red). Each reads as small text on a card.
@@ -51,53 +51,53 @@
     --ok: #187a4f;
     --warn: #946000;
     --err: #c53732;
-    --off: #6b7690;
-    --info: #1459bd;
-    --knob-off: #8792ab;
-    --seg-shadow: 0 1px 3px rgb(20 28 48 / 0.12), 0 1px 2px -1px rgb(20 28 48 / 0.12);
-    --pop-shadow: 0 12px 32px rgb(20 28 48 / 0.14);
-    --drag-shadow: 0 18px 40px rgb(20 28 48 / 0.2);
+    --off: #90777a;
+    --info: #9c1a24;
+    --knob-off: #b39a9b;
+    --seg-shadow: 0 1px 3px rgb(43 24 26 / 0.12), 0 1px 2px -1px rgb(43 24 26 / 0.12);
+    --pop-shadow: 0 12px 32px rgb(43 24 26 / 0.14);
+    --drag-shadow: 0 18px 40px rgb(43 24 26 / 0.2);
     /* Text and icons on solid accent, ok and error fills; on amber fills. */
     --on-accent: #ffffff;
     --on-warn: #ffffff;
   }
 
-  /* Dark: layers lighten upward from hsl(222, 41%, 16%); borders use the same blue-gray hue. */
+  /* Dark: layers lighten upward from hsl(350, 23%, 9%); borders use the same warm-red hue. */
   .dark,
   [data-theme="dark"] {
-    --background: #141c30;
-    --foreground: #e3e9f6;
-    --surface: rgb(30 43 72 / 0.78);
+    --background: #1b1113;
+    --foreground: #f2e6e4;
+    --surface: rgb(52 32 34 / 0.78);
     --surface-foreground: var(--foreground);
-    --surface-secondary: rgb(170 195 245 / 0.11);
-    --surface-tertiary: rgb(47 67 112 / 0.75);
-    --overlay: #1f2c4b;
+    --surface-secondary: rgb(245 190 185 / 0.11);
+    --surface-tertiary: rgb(78 48 51 / 0.75);
+    --overlay: #2a1a1c;
     --overlay-foreground: var(--foreground);
-    --muted: #93a2c3;
-    --default: #2a3b62;
+    --muted: #c2a3a3;
+    --default: #3a2427;
     --default-foreground: var(--foreground);
-    --field-background: rgb(15 22 40 / 0.75);
+    --field-background: rgb(28 15 17 / 0.75);
     --field-foreground: var(--foreground);
-    --field-border: #3a4f7e;
-    --border: #304471;
-    --separator: #2a3c64;
-    --segment: #35497a;
-    --overlay-shadow: 0 0 0 1px #3a4f7e inset, 0 8px 24px rgb(0 0 0 / 0.45);
-    --accent-soft: rgb(22 104 220 / 0.22);
+    --field-border: #5c3a3d;
+    --border: #4c2f32;
+    --separator: #422a2c;
+    --segment: #4a3032;
+    --overlay-shadow: 0 0 0 1px #5c3a3d inset, 0 8px 24px rgb(0 0 0 / 0.45);
+    --accent-soft: rgb(179 32 43 / 0.22);
     /* HeroUI's: secondary button and badge text, and every focus ring; the accent is too dark here. */
-    --accent-soft-foreground: #7fb2ff;
-    --focus: #7fb2ff;
+    --accent-soft-foreground: #ff9d96;
+    --focus: #ff9d96;
     --ok: #3fbf87;
     --warn: #e0a53a;
     --err: #f9736c;
-    --off: #7d8aa8;
-    --info: #7fb2ff;
-    --knob-off: #93a2c3;
+    --off: #a08a8c;
+    --info: #ff9d96;
+    --knob-off: #c2a3a3;
     --seg-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
     --pop-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 12px 32px rgb(0 0 0 / 0.45);
     --drag-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
     --on-accent: #ffffff;
-    --on-warn: #141c30;
+    --on-warn: #1b1113;
   }
 
   /* HeroUI's soft status colors (alert and dialog icons) in the three states above. */
@@ -120,16 +120,16 @@
   :root,
   .light,
   [data-theme="light"] {
-    --accent-text: #1459bd;
+    --accent-text: #9c1a24;
     --gold-fg: #7d5a0f;
     --gold-bg: rgb(200 155 60 / 0.16);
     --c-mora: #9a6f12;
     --c-primo: #1f72b8;
-    --shadow: 0 1px 2px rgb(20 28 48 / 0.08);
+    --shadow: 0 1px 2px rgb(43 24 26 / 0.08);
   }
   .dark,
   [data-theme="dark"] {
-    --accent-text: #7fb2ff;
+    --accent-text: #ff9d96;
     --gold-fg: #e5c07b;
     --gold-bg: rgb(200 155 60 / 0.18);
     --c-mora: #b88a2e;
@@ -219,9 +219,9 @@
   :root {
     --name-card-shade: linear-gradient(
       90deg,
-      rgb(10 15 30 / 0.62) 0%,
-      rgb(10 15 30 / 0.35) 55%,
-      rgb(10 15 30 / 0.1) 100%
+      rgb(20 8 10 / 0.62) 0%,
+      rgb(20 8 10 / 0.35) 55%,
+      rgb(20 8 10 / 0.1) 100%
     );
     --name-card-text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
   }
@@ -235,23 +235,23 @@
    */
   :root:not([data-glass="off"]) {
     --surface: rgb(255 255 255 / 0.55);
-    --surface-secondary: rgb(22 104 220 / 0.06);
-    --border: rgb(140 160 205 / 0.32);
-    --separator: rgb(110 130 180 / 0.18);
-    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 10px 30px rgb(40 60 110 / 0.1);
+    --surface-secondary: rgb(179 32 43 / 0.06);
+    --border: rgb(200 130 128 / 0.32);
+    --separator: rgb(180 110 108 / 0.18);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 10px 30px rgb(110 40 40 / 0.1);
     --glass-inset: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.6);
-    --pop-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 14px 36px rgb(40 60 110 / 0.16);
+    --pop-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 14px 36px rgb(110 40 40 / 0.16);
     --overlay-glass: rgb(255 255 255 / 0.78);
   }
   :root.dark:not([data-glass="off"]) {
-    --surface: rgb(34 48 82 / 0.5);
-    --surface-secondary: rgb(170 195 245 / 0.1);
-    --border: rgb(160 185 235 / 0.22);
-    --separator: rgb(160 185 235 / 0.14);
-    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 10px 30px rgb(5 10 25 / 0.25);
+    --surface: rgb(56 34 36 / 0.5);
+    --surface-secondary: rgb(245 190 185 / 0.1);
+    --border: rgb(235 175 170 / 0.22);
+    --separator: rgb(235 175 170 / 0.14);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 10px 30px rgb(20 4 6 / 0.25);
     --glass-inset: inset 0 1px 0 rgb(255 255 255 / 0.06);
-    --pop-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 14px 36px rgb(5 10 25 / 0.5);
-    --overlay-glass: rgb(31 44 75 / 0.72);
+    --pop-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 14px 36px rgb(20 4 6 / 0.5);
+    --overlay-glass: rgb(42 26 28 / 0.72);
   }
 }
 
@@ -269,7 +269,7 @@
  * details. A thin dark edge keeps them clear on the light theme.
  */
 .light .glyph > img {
-  filter: drop-shadow(0 0 0.6px rgb(20 28 48 / 0.9)) drop-shadow(0 0 0.6px rgb(20 28 48 / 0.6))
+  filter: drop-shadow(0 0 0.6px rgb(43 24 26 / 0.9)) drop-shadow(0 0 0.6px rgb(43 24 26 / 0.6))
     saturate(1.4);
 }
 
@@ -322,8 +322,8 @@ body {
 }
 
 /*
- * Soft glows behind everything, as in the design: blue at the top right,
- * violet at the bottom left. Each is on its own fixed layer, oversized so its
+ * Soft glows behind everything, as in the design: red at the top right,
+ * rose at the bottom left. Each is on its own fixed layer, oversized so its
  * edges never show (so 71.5% 14.6% of the layer is the design's 78% 4% of the
  * window), and drifts, swells and breathes on its own slow cycle; only
  * transform and opacity change. Fainter in the light theme, and kept faint
@@ -332,22 +332,22 @@ body {
 :root,
 .light,
 [data-theme="light"] {
-  --glow-a: rgb(22 104 220 / 0.2);
-  --glow-b: rgb(130 100 230 / 0.18);
+  --glow-a: rgb(197 40 44 / 0.2);
+  --glow-b: rgb(158 35 78 / 0.18);
 }
 .dark,
 [data-theme="dark"] {
-  --glow-a: rgb(22 104 220 / 0.26);
-  --glow-b: rgb(120 80 220 / 0.2);
+  --glow-a: rgb(197 40 44 / 0.26);
+  --glow-b: rgb(158 35 78 / 0.2);
 }
 /* Stronger under glass, so the blur has some colour to show. */
 :root:not([data-glass="off"]) {
-  --glow-a: rgb(22 104 220 / 0.26);
-  --glow-b: rgb(130 100 230 / 0.22);
+  --glow-a: rgb(197 40 44 / 0.26);
+  --glow-b: rgb(158 35 78 / 0.22);
 }
 :root.dark:not([data-glass="off"]) {
-  --glow-a: rgb(22 104 220 / 0.36);
-  --glow-b: rgb(120 80 220 / 0.28);
+  --glow-a: rgb(197 40 44 / 0.36);
+  --glow-b: rgb(158 35 78 / 0.28);
 }
 /* The glows stay still: drifting, they had every glass panel's blur redrawn
    each frame, which games running beside the app felt. */
@@ -1054,7 +1054,7 @@ button#decorum-tb-close:hover {
 }
 
 /*
- * Thin, rounded scrollbars in the theme's blue-gray, darker on hover. Light
+ * Thin, rounded scrollbars in the theme's warm gray, darker on hover. Light
  * comes first for the same reason as above. --scrollbar-thumb shares its name
  * with HeroUI's own variable on purpose, so HeroUI tables match.
  * Only scroll boxes darken: a hover style on every element repaints the
@@ -1064,13 +1064,13 @@ button#decorum-tb-close:hover {
 :root,
 .light,
 [data-theme="light"] {
-  --scrollbar-thumb: rgb(84 104 145 / 0.32);
-  --scrollbar-thumb-hover: rgb(84 104 145 / 0.55);
+  --scrollbar-thumb: rgb(140 100 104 / 0.32);
+  --scrollbar-thumb-hover: rgb(140 100 104 / 0.55);
 }
 .dark,
 [data-theme="dark"] {
-  --scrollbar-thumb: rgb(147 162 195 / 0.24);
-  --scrollbar-thumb-hover: rgb(147 162 195 / 0.45);
+  --scrollbar-thumb: rgb(200 165 168 / 0.24);
+  --scrollbar-thumb-hover: rgb(200 165 168 / 0.45);
 }
 
 * {

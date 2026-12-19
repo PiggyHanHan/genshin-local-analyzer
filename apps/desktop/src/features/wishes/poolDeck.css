@@ -7,21 +7,21 @@
  * place, size, dimming, opacity and stacking come from PoolDeck as it moves.
  */
 .pool-deck {
-  --deck-base: #f4f7fd;
-  --deck-track: #eaeffc;
+  --deck-base: #fbf2f1;
+  --deck-track: #f3e4e3;
   --deck-gold: #f2c867;
   --deck-purple: #7d6bd0;
   --deck-blue: #5b78d6;
-  --deck-dim: rgb(232 238 249);
+  --deck-dim: rgb(243 228 227);
   --deck-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dark .pool-deck {
-  --deck-base: #1c2846;
-  --deck-track: #212e57;
+  --deck-base: #241619;
+  --deck-track: #2c1b1e;
   --deck-gold: #c99a3c;
   --deck-purple: #5a4aa8;
   --deck-blue: #3a52a8;
-  --deck-dim: rgb(6 10 22);
+  --deck-dim: rgb(14 7 9);
 }
 
 .pool-deck__stage {
