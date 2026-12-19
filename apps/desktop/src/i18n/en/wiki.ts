@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+/** The game data pages: characters, weapons and artifact sets, without an account. */
+export const wiki = {
+  title: "Game data",
+  subtitle: "Characters, weapons and artifact sets, independent of any account or snapshot.",
+  source: "Data ships with the app and comes from fixed upstream sources.",
+  tabsLabel: "Data sections",
+  tabs: { characters: "Characters", weapons: "Weapons", artifacts: "Artifacts" },
+  all: "All",
+  search: {
+    characters: "Search characters",
+    weapons: "Search weapons",
+    artifacts: "Search artifact sets",
+  },
+  sort: "Sort",
+  sorts: { release: "Release", name: "Name", rarity: "Rarity" },
+  shown: (shown: string, total: string) => `${shown} of ${total}`,
+  none: {
+    characters: "No matching characters",
+    weapons: "No matching weapons",
+    artifacts: "No matching artifact sets",
+  },
+  filters: {
+    byElement: "Filter by element",
+    byWeaponType: "Filter by weapon type",
+    byRarity: "Filter by rarity",
+  },
+  where: "Location",
+  back: { characters: "Characters", weapons: "Weapons", artifacts: "Artifacts" },
+  notFound: (key: string) => `No such entry in the data (${key})`,
+  missing: "N/A",
+  level: (n: number) => `Level ${n}`,
+  character: {
+    stats: "Base stats",
+    ascension: "Ascension stat",
+    noStats: "No base stat data",
+    talents: "Talents",
+    noTalents: "No talent data",
+    passives: "Passive talents",
+    noPassives: "No passive talent data",
+    constellations: "Constellations",
+    noConstellations: "No constellation data",
+    constellationLevel: (n: number) => `C${n}`,
+    unlockAt: (phase: number) => `Unlocks at ascension ${phase}`,
+    unlockDefault: "Unlocked by default",
+  },
+  weapon: {
+    stats: "Base stats",
+    baseAtk: "Base ATK",
+    subStat: "Substat",
+    noStats: "No weapon stat data",
+    passive: "Passive",
+    noPassive: "No passive data",
+    refinement: "Refinement",
+    flavor: "Description",
+    noFlavor: "No description",
+  },
+  artifact: {
+    effects: "Set effects",
+    noEffects: "No set effect data",
+    pieces: "Pieces",
+  },
+}

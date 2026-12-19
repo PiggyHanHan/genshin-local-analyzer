@@ -3,12 +3,14 @@
 
 import { MANEKINS, manualProfile, type Profile, type Text, TWINS } from "./animeGameData.ts"
 import { download } from "./download.ts"
-import { translations, unusedItem } from "./manual.ts"
+import { translations, travelerReleases, unusedItem } from "./manual.ts"
+import { artifactSetReleases, weaponReleases } from "./releases.ts"
 import {
   type ArtifactSet,
   type Character,
   type Constellation,
   type GameMaterial,
+  goodKey,
   list,
   num,
   type PassiveTalent,
@@ -76,6 +78,19 @@ const WEAPON_TYPES: Record<string, string> = {
   WEAPON_POLE: "polearm",
 }
 
+/** The game's release time, "2020-09-15 04:00:00" in UTC+8, in milliseconds since the epoch. */
+function releaseTime(value: string) {
+  const time = Date.parse(`${value.replace(" ", "T")}+08:00`)
+  if (!Number.isFinite(time)) throw new Error(`bad release time "${value}"`)
+  return time
+}
+
+/** Characters' release times by avatar id, from the game's archive. */
+async function codexReleases(g: Game) {
+  const rows = await g.table("AvatarCodexExcelConfigData.json")
+  return new Map(rows.map(row => [num(row, "avatarId"), releaseTime(str(row, "beginTime"))]))
+}
+
 /** Equip affix rows, an effect's levels or a passive's refinements, by their shared id. */
 export async function affixes({ table }: Game) {
   const byId = new Map<number, Raw[]>()
@@ -91,7 +106,14 @@ export async function affixes({ table }: Game) {
 /** Artifact sets by set id: the name and each effect come from the set's equip affix. */
 export async function sets(g: Game): Promise<Row<ArtifactSet>[]> {
   const effects = await affixes(g)
-  const released = await archived(g, "ReliquaryCodexExcelConfigData.json", "suitId")
+  // The codex lists every obtainable piece; its level is the piece's rarity.
+  const codex = await g.table("ReliquaryCodexExcelConfigData.json")
+  const released = new Set(codex.map(entry => entry.suitId))
+  const rarities = new Map<number, number>()
+  for (const entry of codex) {
+    if (typeof entry.suitId !== "number" || typeof entry.level !== "number") continue
+    rarities.set(entry.suitId, Math.max(rarities.get(entry.suitId) ?? 0, entry.level))
+  }
   return (await g.table("ReliquarySetExcelConfigData.json")).flatMap(row => {
     if (!released.has(row.setId)) return []
     const levels = effects.get(Number(row.equipAffixId)) ?? []
@@ -100,16 +122,28 @@ export async function sets(g: Game): Promise<Row<ArtifactSet>[]> {
     if (!first || levels.length !== needs.length) {
       throw new Error(`effects do not match piece counts on set ${row.setId}`)
     }
+    const setId = num(row, "setId")
+    const rarity = rarities.get(setId)
+    if (rarity === undefined) throw new Error(`no rarity for artifact set ${setId}`)
+    const hash = first.nameTextMapHash
+    const en = g.english(hash)
+    const zh = g.chs(hash)
+    const key = goodKey(en)
+    const release = artifactSetReleases[key]
+    if (release === undefined && zh !== "") {
+      console.warn(`artifact set ${key} has no release version in releases.ts`)
+    }
     const entry = {
-      name: g.text(first.nameTextMapHash),
+      name: g.text(hash),
       icon: str(row, "setIcon"),
+      rarity,
+      release,
       effects: levels.map((level, i) => ({
         need: needs[i] ?? 0,
         text: plain(g.text(level.descTextMapHash)),
       })),
     }
-    const hash = first.nameTextMapHash
-    return [{ id: num(row, "setId"), en: g.english(hash), zh: g.chs(hash), entry }]
+    return [{ id: setId, en, zh, entry }]
   })
 }
 
@@ -124,12 +158,21 @@ export async function weapons(g: Game): Promise<Row<Weapon>[]> {
     const affix = Array.isArray(row.skillAffix) ? Number(row.skillAffix[0]) : 0
     const refinements = effects.get(affix) ?? []
     const first = refinements[0]
+    const hash = row.nameTextMapHash
+    const en = g.english(hash)
+    const zh = g.chs(hash)
+    const key = goodKey(en)
+    const release = weaponReleases[key]
+    if (release === undefined && zh !== "") {
+      console.warn(`weapon ${key} has no release version in releases.ts`)
+    }
     const entry = {
       name: g.text(row.nameTextMapHash),
       rarity: num(row, "rankLevel"),
       type,
       icon: str(row, "icon"),
       flavor: plain(g.text(row.descTextMapHash)),
+      release,
       passive: first
         ? passive({
             Name: g.text(first.nameTextMapHash),
@@ -140,8 +183,7 @@ export async function weapons(g: Game): Promise<Row<Weapon>[]> {
           })
         : undefined,
     }
-    const hash = row.nameTextMapHash
-    return [{ id: num(row, "id"), en: g.english(hash), zh: g.chs(hash), entry }]
+    return [{ id: num(row, "id"), en, zh, entry }]
   })
 }
 
@@ -236,10 +278,10 @@ export async function characters(
   profiles: Map<number, Profile>,
 ): Promise<Row<Character>[]> {
   const { avatars, skillSet } = await avatarTables(g)
-  const released = await archived(g, "AvatarCodexExcelConfigData.json", "avatarId")
+  const releases = await codexReleases(g)
   return [...avatars.values()].flatMap(row => {
     const id = num(row, "id")
-    if (!released.has(id) || Object.values(MANEKINS).includes(id)) return []
+    if (!releases.has(id) || Object.values(MANEKINS).includes(id)) return []
     const { element, constellations, talents, passives } = skillSet(row.skillDepotId)
     const weapon = WEAPON_TYPES[str(row, "weaponType")]
     const rarity = RARITIES[str(row, "qualityType")]
@@ -252,6 +294,7 @@ export async function characters(
       element,
       weapon,
       icon: str(row, "iconName"),
+      release: releases.get(id),
       constellations,
       talents,
       passives,
@@ -274,6 +317,7 @@ export async function manualCharacters(
   travelerNames: Record<string, string>,
 ): Promise<Record<string, Character>> {
   const { avatars, skillSet } = await avatarTables(g)
+  const releases = await codexReleases(g)
   const avatar = (id: number) => {
     const row = avatars.get(id)
     const weapon = WEAPON_TYPES[String(row?.weaponType)]
@@ -284,11 +328,14 @@ export async function manualCharacters(
   const out: Record<string, Character> = {}
   for (const [key, id] of Object.entries(MANEKINS)) {
     const { row, weapon, rarity } = avatar(id)
+    const release = releases.get(id)
+    if (release === undefined) throw new Error(`manekin ${id} is not in the archive`)
     out[key] = {
       name: g.text(row.nameTextMapHash),
       rarity,
       weapon,
       icon: str(row, "iconName"),
+      release,
       profile: manualProfile(key, profiles),
     }
   }
@@ -308,11 +355,14 @@ export async function manualCharacters(
     const name = travelerNames[key]
     if (!name) throw new Error(`no name for ${key}`)
     if (constellations.length !== 6 || !talents) throw new Error(`${key} is incomplete`)
+    const release = travelerReleases[key]
+    if (release === undefined) throw new Error(`no release time for ${key}`)
     out[key] = {
       name: g.manual(name),
       rarity,
       element,
       weapon,
+      release: releaseTime(release),
       constellations,
       talents,
       passives,

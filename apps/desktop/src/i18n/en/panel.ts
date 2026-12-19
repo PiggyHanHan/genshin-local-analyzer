@@ -25,6 +25,8 @@ export const panel = {
     noArtifacts: "This character has no artifacts equipped to score.",
     partial: (n: number) =>
       `Only ${n} / 5 artifacts are equipped; the total is the five-piece average.`,
+    roundedSubstats:
+      "Some artifacts have no exact roll record (gi_rolls); the panel and damage use the exporter's rounded values and may differ slightly from the game.",
   },
   affixes: {
     title: "Effective affix summary",
@@ -106,5 +108,28 @@ export const panel = {
     effective: (rolls: string) => `${rolls} rolls`,
     notCounted: "Not counted",
   },
-  footer: "Wangsheng · computed locally · artifact scoring",
+  damage: {
+    title: "Damage",
+    hint: "miao-plugin rules",
+    expected: "Expected",
+    crit: "Crit",
+    enemyLevel: "Enemy level",
+    enemyResistance: "Enemy resistance",
+    mode: "Mode",
+    solo: "Solo",
+    team: "Team preset",
+    teamBadge: "Preset team buffs",
+    teamNotice:
+      "This uses miao-plugin's preset team buffs, not your account's current team; see the buff list for the assumptions.",
+    entries: "Damage entries",
+    buffs: "Active buffs",
+    noBuffs: "No extra conditional buffs; only the panel and the rules' fixed conditions apply.",
+    noEntries: "This rule has no damage entries to compute.",
+    notAvailable:
+      "No damage rule for this character yet (the data may not be synced to this version).",
+    errors: (count: number) => `${count} damage entries failed to calculate and were skipped.`,
+    disclaimer:
+      "Damage follows miao-plugin's rules. Conditions such as low HP, full stacks or preset teams may be fixed in the rules; read the buff list and treat the numbers as reference.",
+  },
+  footer: "Wangsheng · computed locally · scoring & damage",
 }

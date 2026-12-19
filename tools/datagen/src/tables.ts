@@ -16,6 +16,8 @@ export type Character = {
   element?: string
   weapon: string
   icon?: string
+  /** When it became obtainable, in milliseconds since the epoch; from the game's archive. */
+  release?: number
   /** The first to the sixth; the Manekins have none. */
   constellations?: Constellation[]
   /** Normal attack, elemental skill and burst; the Manekins have none. */
@@ -36,11 +38,21 @@ export type Weapon = {
   type: string
   icon: string
   flavor: string
+  /** The version it first appeared in, such as "7.3"; see `releases.ts`. */
+  release?: string
   /** The lowest-rarity weapons have none. */
   passive?: Passive
 }
 /** `need` is the piece count each effect takes. */
-export type ArtifactSet = { name: string; icon: string; effects: { need: number; text: string }[] }
+export type ArtifactSet = {
+  name: string
+  icon: string
+  /** The highest rarity its pieces have. */
+  rarity: number
+  /** The version it first appeared in, such as "7.3"; see `releases.ts`. */
+  release?: string
+  effects: { need: number; text: string }[]
+}
 /**
  * A material as the game gives it, with the game's name for its type in the language written out,
  * in Chinese and in English.

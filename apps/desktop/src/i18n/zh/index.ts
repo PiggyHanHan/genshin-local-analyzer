@@ -24,6 +24,7 @@ import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
 import { welcome } from "./welcome"
+import { wiki } from "./wiki"
 import { wishes } from "./wishes"
 
 /** Stat names by GOOD stat key; percentage and flat stats share a name. */
@@ -80,6 +81,8 @@ export const zh = {
     artifacts: "圣遗物",
     materials: "背包",
     collection: "收集",
+    wikiGroup: "游戏资料",
+    wiki: "资料",
     growGroup: "养成",
     planner: "规划",
     settings: "设置",
@@ -382,6 +385,7 @@ export const zh = {
   upgrade,
   welcome,
   wishes,
+  wiki,
   hutao,
   faq,
   collections: {
@@ -469,7 +473,7 @@ export const zh = {
     all: "全部",
     search: "搜索角色",
     sort: "排序",
-    sorts: { level: "等级", rarity: "星级", constellation: "命座" },
+    sorts: { release: "登场时间", level: "等级", rarity: "星级", constellation: "命座" },
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     none: "无符合条件的角色",
     empty: "此快照未读取到角色。",
@@ -495,7 +499,7 @@ export const zh = {
     all: "全部",
     onlyFree: "仅显示未装备",
     sort: "排序",
-    sorts: { rarity: "星级", level: "等级", refinement: "精炼" },
+    sorts: { release: "登场时间", rarity: "星级", level: "等级", refinement: "精炼" },
     search: "搜索武器",
     shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
     list: "武器列表",
@@ -592,7 +596,8 @@ export const zh = {
     unlockDefault: "默认解锁",
     passiveLocked: "未解锁",
     stats: "属性",
-    statsHint: "按游戏数据推算，不含武器被动、天赋、命座和 4 件套带来的加成",
+    statsHint:
+      "按游戏数据推算：含角色基础与突破属性、武器、圣遗物，以及套装与武器被动的静态加成；不含条件触发效果、命座与战斗内增益",
     noStats: "暂无该角色的属性数据",
     statBonus: (value: string) => `+${value}`,
     talents: "天赋",

@@ -4,7 +4,7 @@
 import { create } from "zustand"
 import type { Element } from "@/domain/elements"
 
-export type CharacterSort = "level" | "rarity" | "constellation"
+export type CharacterSort = "level" | "rarity" | "release" | "constellation"
 export type CharacterView = "cards" | "list"
 export type CharacterRarity = 4 | 5
 

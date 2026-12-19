@@ -18,6 +18,7 @@ import { planner } from "./planner"
 import { reminders } from "./reminders"
 import { resinPlan, tasks, upgrade } from "./tasks"
 import { welcome } from "./welcome"
+import { wiki } from "./wiki"
 import { wishes } from "./wishes"
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
@@ -98,6 +99,8 @@ export const en: Text = {
     artifacts: "Artifacts",
     materials: "Inventory",
     collection: "Collection",
+    wikiGroup: "Game data",
+    wiki: "Database",
     growGroup: "Progression",
     planner: "Planner",
     settings: "Settings",
@@ -405,6 +408,7 @@ export const en: Text = {
   upgrade,
   welcome,
   wishes,
+  wiki,
   hutao,
   faq,
   collections: {
@@ -492,7 +496,7 @@ export const en: Text = {
     all: "All",
     search: "Search characters",
     sort: "Sort",
-    sorts: { level: "Level", rarity: "Rarity", constellation: "Constellation" },
+    sorts: { release: "Release", level: "Level", rarity: "Rarity", constellation: "Constellation" },
     shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     none: "No matching characters",
     empty: "This snapshot has no character data.",
@@ -519,7 +523,7 @@ export const en: Text = {
     all: "All",
     onlyFree: "Unequipped only",
     sort: "Sort",
-    sorts: { rarity: "Rarity", level: "Level", refinement: "Refinement" },
+    sorts: { release: "Release", rarity: "Rarity", level: "Level", refinement: "Refinement" },
     search: "Search weapons",
     shown: (shown: string, total: string) => `Showing ${shown} / ${total}`,
     list: "Weapon list",
@@ -617,7 +621,7 @@ export const en: Text = {
     passiveLocked: "Locked",
     stats: "Stats",
     statsHint:
-      "Calculated from game data; excludes bonuses from weapon passives, talents, constellations and 4-piece sets",
+      "Calculated from game data: base and ascension stats, weapon, artifacts, and static set and weapon-passive bonuses. Conditional effects, constellations and in-combat buffs are not included.",
     noStats: "No stat data for this character",
     statBonus: (value: string) => `+${value}`,
     talents: "Talents",

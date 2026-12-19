@@ -14,6 +14,8 @@ Every build contains data generated from:
   Copyright (c) 2022 DGP Studio
 - [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData),
   which has no license and asks for credit.
+- [genshin-db](https://github.com/theBowja/genshin-db): Copyright (c) 2020
+  theBowja. The version each weapon first appeared in is compiled from it.
 
 Every build also contains code from these, some of it adapted (each such file says where from), the rest linked through Teyvat.me Capture's crates:
 
@@ -29,7 +31,9 @@ Every build also contains code from these, some of it adapted (each such file sa
 - [pktmon](https://github.com/emmachase/pktmon): Copyright (c) 2025 emmachase
 - [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin): Copyright
   (c) 2023 Yoimiya. The artifact scoring rules under
-  `apps/desktop/src/domain/panel/` are adapted from it.
+  `apps/desktop/src/domain/panel/`, and the damage rules and tables generated
+  into `apps/desktop/src/generated/combat/` from its `resources/meta-gs` and
+  `models/dmg`, are adapted from it.
 - [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao): Copyright (c) 2022
   DGP Studio. The settings import under `apps/desktop/src-tauri/src/hutao/`
   and the files that use it are adapted from it; some of those files carry a

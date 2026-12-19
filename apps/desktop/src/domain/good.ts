@@ -8,6 +8,7 @@
  */
 
 import { count, list, ms, num, record, str } from "./json"
+import { exactSubstats, type SubstatPrecision } from "./substats"
 
 export type Talents = { auto: number; skill: number; burst: number }
 
@@ -44,7 +45,13 @@ export const SLOT_ICONS: Record<SlotKey, string> = {
   circlet: "UI_BtnIcon_RelicType5",
 }
 
-export type Substat = { key: string; value: number }
+export type Substat = {
+  key: string
+  /** The game's exact value after rebuilding from gi_rolls, else the exporter's rounded value. */
+  value: number
+  /** The first roll's value; GOOD's initialValue (exact when rebuilt from gi_rolls). */
+  initialValue?: number
+}
 
 export type Artifact = {
   setKey: string
@@ -58,6 +65,10 @@ export type Artifact = {
   unactivatedSubstats: Substat[]
   /** Missing in files older than GOOD v3. */
   totalRolls?: number
+  /** The game's roll record: two digits per roll, the substat line and the tier. */
+  gi_rolls?: string
+  /** Whether the active substats were rebuilt from `gi_rolls` or are the exporter's rounded values. */
+  substatPrecision?: SubstatPrecision
   astralMark: boolean
   elixirCrafted: boolean
 }
@@ -71,10 +82,14 @@ function isSlot(value: unknown): value is SlotKey {
 
 function substats(value: unknown): Substat[] {
   return (list(value) ?? []).flatMap(item => {
-    const key = str(record(item)?.key)
-    const amount = num(record(item)?.value)
+    const raw = record(item)
+    const key = str(raw?.key)
+    const amount = num(raw?.value)
+    const initial = num(raw?.initialValue)
     // Exporters write empty slots as a blank key.
-    return key && amount !== undefined ? [{ key, value: amount }] : []
+    return key && amount !== undefined
+      ? [{ key, value: amount, ...(initial !== undefined ? { initialValue: initial } : {}) }]
+      : []
   })
 }
 
@@ -125,18 +140,24 @@ export function artifacts(value: unknown): Artifact[] {
     const setKey = str(raw?.setKey)
     const mainStatKey = str(raw?.mainStatKey)
     if (!raw || !setKey || !mainStatKey || !isSlot(raw.slotKey)) return []
+    const rarity = count(raw.rarity)
+    const totalRolls = num(raw.totalRolls)
+    const giRolls = str(raw.gi_rolls)
+    const active = exactSubstats(rarity, substats(raw.substats), giRolls, totalRolls)
     return [
       {
         setKey,
         slotKey: raw.slotKey,
         level: count(raw.level),
-        rarity: count(raw.rarity),
+        rarity,
         mainStatKey,
         location: str(raw.location) ?? "",
         lock: raw.lock === true,
-        substats: substats(raw.substats),
+        substats: active.substats,
         unactivatedSubstats: substats(raw.unactivatedSubstats),
-        totalRolls: num(raw.totalRolls),
+        totalRolls,
+        ...(giRolls !== undefined ? { gi_rolls: giRolls } : {}),
+        substatPrecision: active.precision,
         astralMark: raw.astralMark === true,
         // Capture before 1.17.18 spelled it elixerCrafted.
         elixirCrafted: raw.elixirCrafted === true || raw.elixerCrafted === true,

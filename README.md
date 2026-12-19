@@ -14,7 +14,7 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English · MIT
 
 ## 这是什么
 
-往生堂（Wangsheng）是一个在本机运行的原神账号分析器：游戏运行时读取游戏发送的网络数据，把账号保存为本地快照，并按时间记录变化。它是 [望月（Moongazer）](https://github.com/Capybara-sea/moongazer) 0.6.5 的个人分支，保留并延续了望月的本地能力，移除了其中的联网功能，并加入了圣遗物面板评分与自定义模拟。
+往生堂（Wangsheng）是一个在本机运行的原神账号分析器：游戏运行时读取游戏发送的网络数据，把账号保存为本地快照，并按时间记录变化。它是 [望月（Moongazer）](https://github.com/Capybara-sea/moongazer) 0.6.5 的个人分支，保留并延续了望月的本地能力，移除了其中的联网功能，并加入了圣遗物面板评分、自定义模拟与基于 miao-plugin 规则的伤害计算。
 
 本项目目前以源码形式开放，不提供预编译安装包。界面和交互沿用望月的简约设计，只更换了名称、语义、logo 与应用图标。
 
@@ -22,11 +22,13 @@ Windows 10/11（64 位）· 免费 · 简体中文 / English · MIT
 
 - **自动同步**：登录游戏时读取网络数据并保存快照；支持多账号、按登录记录变化、后台运行与系统通知。需要管理员权限，并会安装一个只负责读取网络数据的同步助手。自动同步需要自备游戏密钥，见下方[游戏密钥](#游戏密钥)。
 - **总览、角色、武器、圣遗物、背包**：自动同步，支持筛选、排序和与上一份快照比较。
+- **游戏资料**：内置的角色、武器与圣遗物数据查询，不依赖账号或快照，可离线搜索、筛选并查看天赋、命座、被动与套装效果。
 - **祈愿**：查看本地祈愿记录、按卡池查看历史与保底、UIGF 导入导出、估算资源能抽到什么；不再联网自动读取祈愿历史。
 - **养成规划**：为角色和武器设目标，计算材料缺口和需先合成的材料；支持自定义面板模拟。
 - **收集**：成就、游逸旅闻、摆设套装、旋曜玉帛、料理。
 - **提醒**：按账号设置树脂、委托、深境螺旋等提醒；在消息中心和 Windows 通知中显示。
 - **面板分析**：按 miao-plugin 的 66 分制规则计算圣遗物评分、有效词条和双暴分；可在页面内替换武器、圣遗物、词条和命座，实时重算（草稿只在内存，不改账号快照）。
+- **伤害计算**：按 miao-plugin 的角色、武器与圣遗物规则列出伤害条目（期望/暴击），可调敌人等级与抗性，并显示本次生效的条件与增益；可切换到 miao-plugin 的预设队伍增益，结果基于当前面板或模拟草稿。
 - **图标**：按名称从 Snap Hutao、Enka.Network、Project Amber 三个公开图床下载并缓存到本机，不携带账号数据。
 
 已移除上游的自动更新、官方公告、祈愿联网读取、Snap Hutao 云恢复、Npcap 自动下载、WebView2 联网安装，以及望月的 QQ 群和 CNB 镜像发布。
@@ -69,7 +71,7 @@ pnpm --filter @wangsheng/desktop tauri dev
 ## 风险与许可
 
 - 代码、本仓库新设计的 logo 和应用图标以 [MIT](LICENSE) 许可证发布。上游望月的代码同样以 MIT 发布，其版权声明保留在 `LICENSE` 和源文件头部；上游的 logo 与图标不包含在本项目中。
-- 本项目改编了第三方代码，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；程序内“关于 → 第三方许可”会列出随程序分发的依赖和权限说明。圣遗物评分规则来自 [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin)（MIT，Copyright (c) 2023 Yoimiya）。
+- 本项目改编了第三方代码，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；程序内“关于 → 第三方许可”会列出随程序分发的依赖和权限说明。圣遗物评分与伤害计算规则来自 [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin)（MIT，Copyright (c) 2023 Yoimiya）。
 - **游戏密钥与游戏数据**：本仓库不包含游戏客户端密钥；Teyvat.me Capture 自己的仓库带有这些密钥并注明不受其 MIT 许可覆盖。你在本地放入的密钥、以及构建时从 [DimbreathBot/AnimeGameData](https://github.com/DimbreathBot/AnimeGameData)（无许可证）生成并打进程序的数据，都不在上述 MIT 许可范围内；是否再分发需要你按自己的使用场景判断。
 - 自动同步会以管理员权限读取游戏与本机之间的网络数据，不向游戏发送数据，也不修改游戏文件。它属于非官方工具，可能不符合游戏的服务条款；是否使用、是否发布带自动同步的构建，请自行评估并承担风险。
 - 本项目是非官方爱好者工具，与米哈游、COGNOSPHERE PTE. LTD.（HoYoverse）均无关联，也未得到其认可或赞助。《原神》及游戏里的名称、图片和数据，商标和著作权归米哈游和 COGNOSPHERE PTE. LTD. 所有。
@@ -82,7 +84,7 @@ pnpm --filter @wangsheng/desktop tauri dev
 - [Snap.Metadata](https://github.com/SnapHutaoRemasteringProject/Snap.Metadata)：游戏数据。
 - [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer)：GOOD 格式。
 - [Snap Hutao](https://github.com/DGP-Studio/Snap.Hutao)、[Enka.Network](https://enka.network)、[Project Amber](https://gi.yatta.moe)：游戏图标；Snap Hutao 的数据导入代码（MIT）。
-- [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin)：圣遗物评分规则，MIT。
+- [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin)：圣遗物评分与伤害计算规则及数据表，MIT。
 - [更纱黑体 Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic)：界面字体，SIL Open Font License 1.1。
 - B 站 UP 主栖霆杨的[「原神游逸旅闻」](https://www.bilibili.com/toy/genshin-travelers-tales)：游逸旅闻的地点、前置和隐藏逸闻触发方式，经作者同意参考。
 

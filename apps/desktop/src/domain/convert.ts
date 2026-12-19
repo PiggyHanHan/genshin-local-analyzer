@@ -24,7 +24,9 @@ const paidFor = new Map<string, string>()
 for (const kind of CONVERT_KINDS) {
   for (const group of data.convert[kind]) {
     for (const member of group.members) groups.set(member, { ...group, kind })
-    if (group.members[0] !== undefined) paidFor.set(group.cost, group.members[0])
+    if (group.members[0] !== undefined && !paidFor.has(group.cost)) {
+      paidFor.set(group.cost, group.members[0])
+    }
   }
 }
 

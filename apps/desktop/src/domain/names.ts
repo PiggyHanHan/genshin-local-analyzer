@@ -43,15 +43,18 @@ export function setTraveler(twin: number | undefined) {
  * A Traveler's icon is the twin's that `setTraveler` was given, if any.
  */
 export function lookup(kind: NameKind, key: string): Entry {
-  if (kind === "characters" && key === "Traveler") {
-    return { name: text.names.traveler, icon: travelerIcon }
-  }
-  const entry = Object.hasOwn(tables[kind], key)
+  const entry = lookupStatic(kind, key)
+  if (kind !== "characters") return entry
+  if (key === "Traveler") return { name: entry.name, icon: travelerIcon }
+  return key.startsWith("Traveler") && travelerIcon ? { ...entry, icon: travelerIcon } : entry
+}
+
+/** An item's bundled name and icon only, never the shown account's Traveler icon. */
+export function lookupStatic(kind: NameKind, key: string): Entry {
+  if (kind === "characters" && key === "Traveler") return { name: text.names.traveler }
+  return Object.hasOwn(tables[kind], key)
     ? (tables[kind][key] ?? { name: key })
     : { name: text.names.unknown(key) }
-  return kind === "characters" && key.startsWith("Traveler") && travelerIcon
-    ? { ...entry, icon: travelerIcon }
-    : entry
 }
 
 export type CharacterData = {
@@ -62,6 +65,8 @@ export type CharacterData = {
   /** The Manekins have none. */
   element?: Element
   weapon?: WeaponType
+  /** When it became obtainable, in milliseconds since the epoch. */
+  release?: number
 }
 
 /** `text` is the effect. */
@@ -77,12 +82,27 @@ const characters: Record<
     rarity: number
     element?: string
     weapon: string
+    release?: number
     constellations?: readonly Constellation[]
     talents?: { auto: Talent; skill: Talent; burst: Talent }
     passives?: readonly PassiveTalent[]
     profile?: Profile
   }
 > = names.characters
+
+/**
+ * An export's plain "Traveler" key is every form at once; the Traveler first
+ * appeared with the earliest of them.
+ */
+const travelerRelease = Object.entries(characters)
+  .filter(([key, entry]) => key.startsWith("Traveler") && entry.release !== undefined)
+  .reduce<number | undefined>(
+    (earliest, [, entry]) =>
+      entry.release !== undefined && (earliest === undefined || entry.release < earliest)
+        ? entry.release
+        : earliest,
+    undefined,
+  )
 
 /** The title under a character's name, what their Vision is called and their constellation. */
 export type Profile = { title: string; vision: string; constellation: string }
@@ -94,12 +114,22 @@ export function characterProfile(key: string): Profile | undefined {
 
 /** A character's name, icon, rarity, element and weapon type. */
 export function characterData(key: string): CharacterData {
+  return characterDataFrom(key, lookup("characters", key))
+}
+
+/** A character's own data, without the shown account's Traveler icon. */
+export function characterDataStatic(key: string): CharacterData {
+  return characterDataFrom(key, lookupStatic("characters", key))
+}
+
+function characterDataFrom(key: string, base: Entry): CharacterData {
   const entry = Object.hasOwn(characters, key) ? characters[key] : undefined
   return {
-    ...lookup("characters", key),
+    ...base,
     rarity: entry?.rarity,
     element: isElement(entry?.element) ? entry.element : undefined,
     weapon: isWeaponType(entry?.weapon) ? entry.weapon : undefined,
+    release: key === "Traveler" ? travelerRelease : entry?.release,
   }
 }
 
@@ -119,8 +149,10 @@ export function characterTalents(key: string) {
 
 type Passive = { name: string; parts: readonly string[][]; values: readonly string[][] }
 
-const weapons: Record<string, { rarity: number; type: string; flavor: string; passive?: Passive }> =
-  names.weapons
+const weapons: Record<
+  string,
+  { rarity: number; type: string; flavor: string; release?: string; passive?: Passive }
+> = names.weapons
 
 /** A weapon's name, icon, rarity, type and the game's short description of it. */
 export function weaponData(key: string) {
@@ -130,6 +162,7 @@ export function weaponData(key: string) {
     rarity: entry?.rarity,
     type: isWeaponType(entry?.type) ? entry.type : undefined,
     flavor: entry?.flavor,
+    release: entry?.release,
   }
 }
 
@@ -167,7 +200,20 @@ export function weaponPassive(key: string, refinement: number): WeaponPassive | 
 
 export type SetEffect = { need: number; text: string }
 
-const artifactSets: Record<string, { effects: readonly SetEffect[] }> = names.artifactSets
+const artifactSets: Record<
+  string,
+  { rarity?: number; release?: string; effects: readonly SetEffect[] }
+> = names.artifactSets
+
+/** An artifact set's name, icon, highest rarity and release. */
+export function artifactSetData(key: string) {
+  const entry = Object.hasOwn(artifactSets, key) ? artifactSets[key] : undefined
+  return {
+    ...lookupStatic("artifactSets", key),
+    rarity: entry?.rarity,
+    release: entry?.release,
+  }
+}
 
 /** An artifact set's effects, fewest pieces first; none for keys newer than the bundled data. */
 export function setEffects(key: string): readonly SetEffect[] {

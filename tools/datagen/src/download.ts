@@ -49,6 +49,37 @@ export async function latestCommit(repo: string, branch: string): Promise<string
   return sha
 }
 
+/** Every file path in a repository at a commit, from GitHub's tree API. */
+export async function repoTree(repo: string, commit: string): Promise<string[]> {
+  const file = join(CACHE, repo.replace("/", "-"), commit, ".tree.json")
+  let text: string
+  if (existsSync(file)) {
+    text = await readFile(file, "utf8")
+  } else {
+    const url = `https://api.github.com/repos/${repo}/git/trees/${commit}?recursive=1`
+    const answer = await fetchText(url, {
+      accept: "application/vnd.github+json",
+      "user-agent": "wangsheng-datagen",
+    })
+    if (answer === undefined) throw new Error(`${repo} has no tree at ${commit}`)
+    text = answer
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(`${file}.part`, text)
+    await rename(`${file}.part`, file)
+  }
+  const parsed = JSON.parse(text) as {
+    tree?: { path?: unknown; type?: unknown }[]
+    truncated?: unknown
+  }
+  if (!Array.isArray(parsed.tree)) {
+    throw new Error(`unexpected tree response for ${repo} at ${commit}`)
+  }
+  if (parsed.truncated === true) throw new Error(`tree for ${repo} at ${commit} is truncated`)
+  return parsed.tree.flatMap(entry =>
+    entry.type === "blob" && typeof entry.path === "string" ? [entry.path] : [],
+  )
+}
+
 /** A large file's bytes, or `undefined` for a 404. */
 export function fetchBytes(url: string): Promise<Buffer | undefined> {
   return fetchBody(url, undefined, LARGE_TIMEOUT_MS, async response =>

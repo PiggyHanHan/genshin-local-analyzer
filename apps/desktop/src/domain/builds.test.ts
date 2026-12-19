@@ -48,6 +48,9 @@ describe("build data", () => {
 
   it("shows percentages with one decimal and flat stats as whole numbers", () => {
     expect(formatStat("critRate_", 3.9)).toBe("3.9%")
+    expect(formatStat("critRate_", 70.05)).toBe("70.1%")
+    expect(formatStat("def_", 13.85)).toBe("13.9%")
+    expect(formatStat("atk_", 5.85)).toBe("5.9%")
     expect(formatStat("hp", 4780)).toBe("4,780")
     expect(formatStat("eleMas", 186.5)).toBe("187")
   })

@@ -16,7 +16,7 @@ const weapon = (key: string, location = ""): Weapon => ({
 })
 
 type Fields = Partial<Pick<Weapon, "key" | "level" | "refinement" | "location">> &
-  Pick<WeaponRow, "rarity" | "type">
+  Pick<WeaponRow, "rarity" | "type" | "release">
 
 let nextId = 0
 function row(name: string, fields: Fields): WeaponRow {
@@ -98,22 +98,45 @@ describe("visibleWeapons", () => {
 
   it("sorts by rarity, then level, then refinement, highest first", () => {
     const rows = [
-      row("A", { rarity: 4, level: 90, refinement: 5 }),
+      row("A", { rarity: 4, level: 90, refinement: 5, release: "5.0" }),
       row("B", { rarity: 5, level: 20 }),
-      row("C", { rarity: 4, level: 90, refinement: 1 }),
+      row("C", { rarity: 4, level: 90, refinement: 1, release: "7.0" }),
       row("D", { level: 90 }),
     ]
     expect(names(visibleWeapons(rows, all))).toEqual(["B", "A", "C", "D"])
   })
 
-  it("sorts by level, then rarity, then refinement", () => {
+  it("sorts by release, newest first, and puts unknown releases last", () => {
     const rows = [
-      row("A", { rarity: 4, level: 80, refinement: 5 }),
-      row("B", { rarity: 5, level: 80 }),
-      row("C", { rarity: 4, level: 90 }),
-      row("D", { rarity: 4, level: 80, refinement: 2 }),
+      row("Old", { rarity: 4, release: "1.0" }),
+      row("New", { rarity: 4, release: "7.3" }),
+      row("Unknown", { rarity: 4 }),
+      row("Middle", { rarity: 4, release: "4.0" }),
     ]
-    expect(names(visibleWeapons(rows, { ...all, sort: "level" }))).toEqual(["C", "B", "A", "D"])
+    expect(names(visibleWeapons(rows, { ...all, sort: "release" }))).toEqual([
+      "New",
+      "Middle",
+      "Old",
+      "Unknown",
+    ])
+  })
+
+  it("sorts by level, then rarity, then release", () => {
+    const rows = [
+      row("A", { rarity: 4, level: 80, refinement: 5, release: "1.0" }),
+      row("B", { rarity: 5, level: 80, release: "1.0" }),
+      row("C", { rarity: 4, level: 90 }),
+      row("D", { rarity: 4, level: 80, refinement: 2, release: "7.0" }),
+    ]
+    expect(names(visibleWeapons(rows, { ...all, sort: "level" }))).toEqual(["C", "B", "D", "A"])
+  })
+
+  it("uses the name, not refinement, for the last level order tie", () => {
+    const rows = [
+      row("A", { rarity: 4, level: 80, refinement: 1, release: "1.0" }),
+      row("B", { rarity: 4, level: 80, refinement: 5, release: "1.0" }),
+    ]
+    expect(names(visibleWeapons(rows, { ...all, sort: "level" }))).toEqual(["A", "B"])
   })
 
   it("sorts by refinement, then rarity, then level", () => {

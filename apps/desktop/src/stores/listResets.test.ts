@@ -14,6 +14,11 @@ import { useWishViewsStore } from "./wishViewsStore"
 
 /** Clearing the filters puts them and the search back, and leaves the sort, view and settings. */
 describe("clearing a list's filters", () => {
+  it("defaults the character and weapon lists to level order", () => {
+    expect(useCharacterListStore.getInitialState().sort).toBe("level")
+    expect(useWeaponListStore.getInitialState().sort).toBe("level")
+  })
+
   it("leaves the characters' and weapons' sort and view", () => {
     const characters = useCharacterListStore
     characters.setState({ element: "pyro", query: "x", sort: "rarity", view: "list" })

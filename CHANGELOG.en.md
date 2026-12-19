@@ -4,6 +4,16 @@ This project is a fork of Moongazer 0.6.5. Version 0.7.0 is the first version of
 
 ## [Unreleased]
 
+### Added
+
+- Panel damage calculation: damage entries, expected/crit values, enemy level and resistance, preset-team buffs and the active conditions, from miao-plugin's character, weapon and artifact rules.
+- Game data (wiki): account-free character, weapon and artifact set lookup with search, filters, sorting, details and three sections.
+
+### Changed
+
+- Panel stats now include weapon passives, character passives and set stat bonuses; damage rules and tables are generated from a pinned miao-plugin commit.
+- Character, weapon and artifact set lists in the game data now sort by release, rarity and name by default, and account character and weapon lists by level, rarity, release and name. Characters use their release date; weapons and artifact sets use their release version.
+
 ## [0.7.0] - 2026-12-15
 
 ### Added

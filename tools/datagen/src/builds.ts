@@ -17,6 +17,11 @@ export type Builds = {
   talentBoosts: Record<string, [Talent, Talent]>
   /** Artifact main stat values by rarity and GOOD stat key, one per level from +0, in GOOD's units. */
   mainStats: Record<string, Record<string, number[]>>
+  /**
+   * Artifact substat roll tiers by rarity and GOOD stat key, in ascending order and in GOOD's
+   * units. Index 0 is the tier the game calls 1.
+   */
+  substatTiers: Record<string, Record<string, number[]>>
   /** Base HP, ATK and DEF and the ascension stat by GOOD key, in GOOD's units. */
   characterStats: Record<string, CharacterStats>
   characterCurves: Curves
@@ -70,6 +75,7 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
     weaponCurves,
     levels,
     sets,
+    rollAffixes,
   ] = await Promise.all(
     [
       "AvatarExcelConfigData.json",
@@ -83,6 +89,7 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
       "WeaponCurveExcelConfigData.json",
       "ReliquaryLevelExcelConfigData.json",
       "ReliquarySetExcelConfigData.json",
+      "ReliquaryAffixExcelConfigData.json",
     ].map(g.table),
   )
   const avatarById = byId(avatars, "id")
@@ -91,6 +98,7 @@ export async function buildBuilds(g: Game, ids: Ids): Promise<Builds> {
   const builds: Builds = {
     talentBoosts: {},
     mainStats: mainStats(levels),
+    substatTiers: substatTiers(rollAffixes),
     characterStats: {},
     characterCurves: curves(avatarCurves),
     weaponStats: {},
@@ -352,6 +360,64 @@ function mainStats(rows: Raw[] = []): Builds["mainStats"] {
     for (const [key, values] of Object.entries(stats)) {
       if (hasGaps(values)) throw new Error(`${rarity}★ ${key} has gaps`)
     }
+  }
+  return table
+}
+
+/** The artifact roll groups, 1★ to 5★, as the first three digits of a `ReliquaryAffix` id. */
+const ROLL_GROUPS: Record<string, number> = { 101: 1, 201: 2, 301: 3, 401: 4, 501: 5 }
+/** The stats an artifact substat can roll, in GOOD's keys. */
+const SUBSTAT_KEYS = [
+  "hp",
+  "atk",
+  "def",
+  "hp_",
+  "atk_",
+  "def_",
+  "eleMas",
+  "enerRech_",
+  "critRate_",
+  "critDMG_",
+] as const
+const SUBSTAT_KEY_SET = new Set<string>(SUBSTAT_KEYS)
+
+/**
+ * Each rarity's substat roll tiers, sorted by value. The capture protocol numbers a
+ * roll's tier by this order within the artifact's rarity and stat, not by the last digit of
+ * the affix id, so the table follows the same order.
+ */
+function substatTiers(rows: Raw[] = []): Builds["substatTiers"] {
+  const table: Builds["substatTiers"] = {}
+  for (const row of rows) {
+    const id = num(row, "id")
+    const rarity = id === undefined ? undefined : ROLL_GROUPS[String(Math.floor(id / 1000))]
+    if (rarity === undefined) continue
+    const property = str(row, "propType")
+    const key = property === undefined ? undefined : PROP_STATS.get(property)
+    const value = num(row, "propValue")
+    if (!key || !SUBSTAT_KEY_SET.has(key) || value === undefined) {
+      throw new Error(`unknown artifact roll affix ${String(row.id)} (${String(property)})`)
+    }
+    const rarityKey = String(rarity)
+    const stats = table[rarityKey] ?? {}
+    const values = stats[key] ?? []
+    values.push(inGoodUnits(key, value))
+    stats[key] = values
+    table[rarityKey] = stats
+  }
+  for (const rarity of Object.values(ROLL_GROUPS)) {
+    const stats = table[String(rarity)] ?? {}
+    for (const key of SUBSTAT_KEYS) {
+      const values = stats[key]
+      if (!values || values.length < 2) {
+        throw new Error(`no substat tiers for ${rarity}★ ${key}`)
+      }
+      const sorted = [...new Set(values)].sort((a, b) => a - b)
+      if (sorted.length !== values.length)
+        throw new Error(`duplicate substat tiers on ${rarity}★ ${key}`)
+      stats[key] = sorted
+    }
+    table[String(rarity)] = stats
   }
   return table
 }

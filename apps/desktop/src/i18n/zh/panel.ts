@@ -24,6 +24,8 @@ export const panel = {
       "评分采用社区常用的 66 分制圣遗物规则；评分规则为线性规则，无法体现词条平衡等实际因素，仅供娱乐参考。",
     noArtifacts: "该角色未装备圣遗物，暂无可评分的内容。",
     partial: (n: number) => `仅装备了 ${n} / 5 件圣遗物，总分按五件均分计算。`,
+    roundedSubstats:
+      "部分圣遗物缺少精确词条记录（gi_rolls），面板与伤害按导出的舍入值估算，可能与游戏有细微差异。",
   },
   affixes: {
     title: "有效词条汇总",
@@ -104,5 +106,26 @@ export const panel = {
     effective: (rolls: string) => `${rolls} 条`,
     notCounted: "不计权",
   },
-  footer: "往生堂 · 本地计算 · 圣遗物评分",
+  damage: {
+    title: "伤害计算",
+    hint: "miao-plugin 规则",
+    expected: "期望",
+    crit: "暴击",
+    enemyLevel: "敌人等级",
+    enemyResistance: "敌人抗性",
+    mode: "计算模式",
+    solo: "单人",
+    team: "预设队伍",
+    teamBadge: "预设队伍增益",
+    teamNotice: "当前使用 miao-plugin 的预设队伍增益，并非你账号的当前队伍；预设条件见增益列表。",
+    entries: "伤害条目",
+    buffs: "本次生效的增益",
+    noBuffs: "没有额外的动态增益，只使用面板与规则中的固定条件。",
+    noEntries: "该规则没有可计算的伤害条目。",
+    notAvailable: "该角色暂无伤害规则（数据可能尚未同步到当前版本）。",
+    errors: (count: number) => `有 ${count} 个伤害条目计算失败，已跳过。`,
+    disclaimer:
+      "伤害按 miao-plugin 规则计算，规则中的条件（半血、满层、预设队伍等）可能已固定；请结合增益列表理解结果，仅供参考。",
+  },
+  footer: "往生堂 · 本地计算 · 圣遗物评分与伤害",
 }

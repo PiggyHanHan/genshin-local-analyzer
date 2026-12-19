@@ -4,10 +4,12 @@
 // Writes apps/desktop/src/generated/names.json, the names, rarities, icons, set effects,
 // material types, constellations and weapon passives of game items by GOOD key; overview.json, the
 // game data the overview page needs; builds.json, constellation talent boosts, artifact main stat
-// values and what character stats are computed from; collection.json, the achievements,
+// and substat roll tier values and what character stats are computed from; collection.json, the achievements,
 // anecdotes, furnishing sets, spincrystals, recipes and Lunar Arcana; planner.json, what raising
 // characters and weapons costs; activities.json, the names and types of the game's events; and
 // wishes.json, the event wish banners and wish item ids; from the commits pinned in sources.json.
+// It also writes combat-data.json and the generated combat/ rule module index from miao-plugin:
+// the damage rules, DmgCalcMeta and the talent tables the damage engine uses.
 // Those with text are written in English too, under en/, with the same entries.
 // `--update` first moves the pins to the latest commits.
 
@@ -28,6 +30,7 @@ import { buildProfiles, textMap } from "./animeGameData.ts"
 import { buildArcana } from "./arcana.ts"
 import { type Builds, buildBuilds } from "./builds.ts"
 import { buildCollection } from "./collection.ts"
+import { buildCombat, writeCombat } from "./combat.ts"
 import { buildCooking } from "./cooking.ts"
 import { latestCommit } from "./download.ts"
 import { buildDrops } from "./drops.ts"
@@ -41,7 +44,12 @@ import { buildTables, type Tables } from "./tables.ts"
 import { buildUgcItems, buildWishes, standardIds } from "./wishes.ts"
 
 type Source = { repo: string; branch: string; commit: string }
-type Sources = { snapMetadata: Source; genshinOptimizer: Source; animeGameData: Source }
+type Sources = {
+  snapMetadata: Source
+  genshinOptimizer: Source
+  animeGameData: Source
+  miaoPlugin: Source
+}
 
 const ROOT = join(import.meta.dirname, "..", "..", "..")
 const SOURCES = join(import.meta.dirname, "..", "sources.json")
@@ -57,11 +65,17 @@ const MINIMUM: Record<keyof Tables, number> = {
 const BUILDS_MINIMUM: Record<keyof Builds, number> = {
   talentBoosts: 100,
   mainStats: 5,
+  substatTiers: 5,
   characterStats: 100,
   characterCurves: 4,
   weaponStats: 200,
   weaponCurves: 10,
   setBonuses: 30,
+}
+const COMBAT_MINIMUM = {
+  characters: 120,
+  weapons: 250,
+  artifactSets: 60,
 }
 const COLLECTION_MINIMUM: Record<string, number> = {
   achievementGoals: 70,
@@ -107,7 +121,12 @@ if (args.length > 1 || (args.length === 1 && args[0] !== "--update")) {
 }
 
 const sources = JSON.parse(await readFile(SOURCES, "utf8")) as Sources
-const pins = [sources.snapMetadata, sources.genshinOptimizer, sources.animeGameData]
+const pins = [
+  sources.snapMetadata,
+  sources.genshinOptimizer,
+  sources.animeGameData,
+  sources.miaoPlugin,
+]
 for (const source of pins) {
   if (!/^[0-9a-f]{40}$/.test(source.commit)) throw new Error(`bad commit for ${source.repo}`)
 }
@@ -245,7 +264,14 @@ const files: [string, string, object][] = [
     { sources: { animeGameData: sources.animeGameData.commit }, ...planner },
   ],
 ]
+const combat = await buildCombat(sources.miaoPlugin, {
+  characters: zhItems.tables.characters,
+  weapons: zhItems.tables.weapons,
+  artifactSets: zhItems.tables.artifactSets,
+})
+files.push([join(OUTPUT, "combat-data.json"), count(combat.data, COMBAT_MINIMUM), combat.data])
 for (const [file, counts, value] of files) await write(file, counts, value)
+await writeCombat(join(OUTPUT, "combat"), combat)
 
 /** GOOD keys by Chinese name, of the game's characters; a name two share is left out. */
 function characterKeys(tables: Tables): Map<string, string> {

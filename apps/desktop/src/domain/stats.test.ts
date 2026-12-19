@@ -4,8 +4,15 @@
 import { describe, expect, it } from "vitest"
 import names from "@/generated/names.json"
 import { formatStat } from "./builds"
-import type { Artifact, Character, SlotKey, Substat, Weapon } from "./good"
-import { characterStats, weaponStats } from "./stats"
+import {
+  type Artifact,
+  artifacts,
+  type Character,
+  type SlotKey,
+  type Substat,
+  type Weapon,
+} from "./good"
+import { characterBaseStats, characterStats, weaponStats, weaponStatsAt } from "./stats"
 
 function character(key: string, level: number, ascension: number): Character {
   return { key, level, ascension, constellation: 0, talent: { auto: 1, skill: 1, burst: 1 } }
@@ -120,6 +127,26 @@ describe("characterStats", () => {
     expect(stats?.enerRech_).toBeCloseTo(152)
   })
 
+  it("uses exact substat values rebuilt from gi_rolls in the panel", () => {
+    const exact = artifacts([
+      ...(["flower", "plume", "sands"] as const).map(slotKey => ({
+        setKey: "GladiatorsFinale",
+        slotKey,
+        mainStatKey: slotKey === "flower" ? "hp" : slotKey === "plume" ? "atk" : "atk_",
+        rarity: 5,
+        level: 0,
+        substats: [{ key: "critRate_", value: 2.7, initialValue: 2.7 }],
+        totalRolls: 1,
+        gi_rolls: "01",
+      })),
+    ])
+    expect(exact.map(piece => piece.substatPrecision)).toEqual(["exact", "exact", "exact"])
+    const stats = characterStats(character("RaidenShogun", 90, 6), undefined, exact)
+    // Three tier-1 rolls are 3 × 2.72, not 3 × 2.7; the total displays as 13.2%, not 13.1%.
+    expect(stats?.critRate_).toBeCloseTo(5 + 3 * 2.72)
+    expect(shown("critRate_", stats?.critRate_)).toBe("13.2%")
+  })
+
   it("has no stats for characters the data has no numbers for", () => {
     expect(characterStats(character("Manekin", 90, 6), undefined, [])).toBeUndefined()
     expect(characterStats(character("NoSuchFakeHero", 90, 6), undefined, [])).toBeUndefined()
@@ -151,5 +178,28 @@ describe("weaponStats", () => {
   it("has no substat for the lowest-rarity weapons and nothing for unknown keys", () => {
     expect(weaponStats(weapon("DullBlade", 1, 0))?.sub).toBeUndefined()
     expect(weaponStats(weapon("NoSuchFakeBlade", 90, 6))).toBeUndefined()
+  })
+})
+
+describe("account-free stat lookups", () => {
+  it("gives a character's base stats and ascension stat at a level and ascension", () => {
+    const raiden = characterBaseStats("RaidenShogun", 90, 6)
+    expect(shown("hp", raiden?.hp)).toBe("12,907")
+    expect(shown("atk", raiden?.atk)).toBe("337")
+    expect(shown("def", raiden?.def)).toBe("789")
+    expect(raiden?.stat).toEqual({ key: "enerRech_", value: 32 })
+
+    const xiangling = characterBaseStats("Xiangling", 90, 6)
+    expect(xiangling?.stat).toEqual({ key: "eleMas", value: 96 })
+    expect(characterBaseStats("Manekin", 90, 6)).toBeUndefined()
+    expect(characterBaseStats("NoSuchFakeHero", 90, 6)).toBeUndefined()
+  })
+
+  it("gives a weapon's base ATK and substat at a level and ascension", () => {
+    const lightning = weaponStatsAt("EngulfingLightning", 90, 6)
+    expect(shown("atk", lightning?.atk)).toBe("608")
+    expect(lightning?.sub?.key).toBe("enerRech_")
+    expect(shown("enerRech_", lightning?.sub?.value)).toBe("55.1%")
+    expect(weaponStatsAt("NoSuchFakeBlade", 90, 6)).toBeUndefined()
   })
 })

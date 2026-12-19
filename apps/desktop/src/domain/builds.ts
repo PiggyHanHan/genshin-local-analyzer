@@ -9,6 +9,7 @@
 
 import { builds as data, names } from "@/domain/gameData"
 import { text } from "@/i18n"
+import { roundHalfAway } from "@/lib/rounding"
 import type { Character, SlotKey, Talents } from "./good"
 
 export type TalentKey = keyof Talents
@@ -65,7 +66,9 @@ export function statName(key: string) {
 
 /** "46.6%" for percentage stats (keys ending in _), "4,780" for flat ones. */
 export function formatStat(key: string, value: number) {
-  return key.endsWith("_") ? `${value.toFixed(1)}%` : Math.round(value).toLocaleString("en-US")
+  return key.endsWith("_")
+    ? `${roundHalfAway(value, 1).toFixed(1)}%`
+    : roundHalfAway(value, 0).toLocaleString("en-US")
 }
 
 /** The number each slot's piece icon ends in, e.g. UI_RelicIcon_15001_4 for the flower. */

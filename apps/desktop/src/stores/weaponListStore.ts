@@ -4,7 +4,7 @@
 import { create } from "zustand"
 import type { WeaponType } from "@/domain/elements"
 
-export type WeaponSort = "rarity" | "level" | "refinement"
+export type WeaponSort = "level" | "rarity" | "release" | "refinement"
 export type WeaponView = "cards" | "table"
 
 /** How the weapons are shown, filtered and sorted. */
@@ -28,7 +28,7 @@ export const useWeaponListStore = create<WeaponListState>(set => ({
   type: null,
   onlyFree: false,
   query: "",
-  sort: "rarity",
+  sort: "level",
   view: "cards",
   setType: type => set({ type }),
   setOnlyFree: onlyFree => set({ onlyFree }),

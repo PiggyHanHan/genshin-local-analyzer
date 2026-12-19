@@ -6,10 +6,12 @@ import names from "@/generated/names.json"
 import { text } from "@/i18n"
 import {
   characterData,
+  characterDataStatic,
   characterProfile,
   characterTalents,
   constellations,
   lookup,
+  lookupStatic,
   MATERIAL_TABS,
   materialData,
   setEffects,
@@ -140,6 +142,15 @@ describe("the Traveler's icon", () => {
   it("is none for an id that is no twin", () => {
     setTraveler(10000046)
     expect(lookup("characters", "TravelerAnemo").icon).toBeUndefined()
+  })
+
+  it("is left out of the static lookup, which the wiki and other account-free queries use", () => {
+    setTraveler(10000007)
+    expect(lookup("characters", "TravelerAnemo").icon).toBe("UI_AvatarIcon_PlayerGirl")
+    expect(lookupStatic("characters", "TravelerAnemo").icon).toBeUndefined()
+    expect(characterDataStatic("TravelerAnemo").icon).toBeUndefined()
+    expect(characterData("TravelerAnemo").icon).toBe("UI_AvatarIcon_PlayerGirl")
+    expect(characterDataStatic("TravelerAnemo").name).toBe(characterData("TravelerAnemo").name)
   })
 })
 

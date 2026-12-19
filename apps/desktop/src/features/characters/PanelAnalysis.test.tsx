@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import type { Account } from "@/domain/account"
 import type { Artifact, Character, Weapon } from "@/domain/good"
+import { computeDamage } from "@/domain/panel/damage/engine"
 import { defaultBuild, draftFrom, requiredUpgrades, withBuild } from "@/domain/panel/simulate"
 import { text } from "@/i18n"
 import { PanelAnalysis } from "./PanelAnalysis"
@@ -116,6 +117,52 @@ describe("PanelAnalysis", () => {
     )
     expect(html).toContain(text.panel.score.noArtifacts)
     expect(html).not.toContain(text.panel.score.total)
+  })
+
+  it("renders the damage card with the rule's entries", () => {
+    const html = renderToStaticMarkup(
+      <PanelAnalysis
+        account={account}
+        character={character}
+        weapon={weapon}
+        artifacts={artifacts}
+      />,
+    )
+    expect(html).toContain(text.panel.damage.title)
+    expect(html).toContain(text.panel.damage.expected)
+    expect(html).toContain(text.panel.damage.buffs)
+    const damage = computeDamage({ character, weapon, artifacts })
+    const title = damage.entries[0]?.title
+    if (title) expect(html).toContain(title)
+    expect(damage.errors).toEqual([])
+  })
+
+  it("puts the damage card in the analysis left column, below the affix summary", () => {
+    const html = renderToStaticMarkup(
+      <PanelAnalysis
+        account={account}
+        character={character}
+        weapon={weapon}
+        artifacts={artifacts}
+      />,
+    )
+    const affixes = html.indexOf(text.panel.affixes.title)
+    const damage = html.indexOf(text.panel.damage.title)
+    const pieces = html.indexOf(text.panel.pieces.title)
+    expect(affixes).toBeGreaterThanOrEqual(0)
+    expect(damage).toBeGreaterThan(affixes)
+    expect(pieces).toBeGreaterThan(damage)
+  })
+
+  it("warns when the equipped pieces only have rounded substats", () => {
+    const rounded = artifacts.map(piece => ({
+      ...piece,
+      substatPrecision: "rounded" as const,
+    }))
+    const html = renderToStaticMarkup(
+      <PanelAnalysis account={account} character={character} weapon={weapon} artifacts={rounded} />,
+    )
+    expect(html).toContain(text.panel.score.roundedSubstats)
   })
 
   it("renders the custom panel editor with the draft's data", () => {

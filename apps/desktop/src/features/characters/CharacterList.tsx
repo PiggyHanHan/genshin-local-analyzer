@@ -31,7 +31,7 @@ import { ELEMENT_CHIP } from "./elementStyles"
 import { visibleCharacters } from "./order"
 
 const t = text.characters
-const SORTS: readonly CharacterSort[] = ["level", "rarity", "constellation"]
+const SORTS: readonly CharacterSort[] = ["level", "rarity", "release", "constellation"]
 const VIEWS: readonly { value: CharacterView; label: string; icon: LucideIcon }[] = [
   { value: "cards", label: text.views.cards, icon: LayoutGrid },
   { value: "list", label: text.views.list, icon: List },

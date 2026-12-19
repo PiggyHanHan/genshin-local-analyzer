@@ -1025,6 +1025,17 @@ fn data(texts: &mut Texts) -> Result<Vec<Entry>> {
             ..Entry::default()
         },
         Entry {
+            name: "genshin-db".to_owned(),
+            license: Some("MIT".to_owned()),
+            copyright: vec!["Copyright (c) 2020 theBowja".to_owned()],
+            note: Some(
+                "The version each weapon first appeared in, in the program's game data.".to_owned(),
+            ),
+            texts: vec![texts.standard("MIT")?],
+            links: vec!["https://github.com/theBowja/genshin-db".to_owned()],
+            ..Entry::default()
+        },
+        Entry {
             name: "game_data.gz".to_owned(),
             note: Some(
                 "Built into the program: a game database made from the tables of \

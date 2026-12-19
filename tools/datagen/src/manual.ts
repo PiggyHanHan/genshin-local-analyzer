@@ -14,6 +14,21 @@ export const travelerNames: Record<string, string> = {
   TravelerCryo: "旅行者（冰元素）",
 }
 
+/**
+ * When each Traveler form first appeared, at the version's first pre-load time
+ * in the archive (UTC+8): Anemo and Geo 1.0, Electro 2.0, Dendro 3.0, Hydro
+ * 4.0, Pyro 5.0 and Cryo 7.0.
+ */
+export const travelerReleases: Record<string, string> = {
+  TravelerAnemo: "2020-09-15 04:00:00",
+  TravelerGeo: "2020-09-15 04:00:00",
+  TravelerElectro: "2021-07-21 00:00:00",
+  TravelerDendro: "2022-08-24 00:00:00",
+  TravelerHydro: "2023-08-15 00:00:00",
+  TravelerPyro: "2024-08-27 00:00:00",
+  TravelerCryo: "2026-08-11 00:00:00",
+}
+
 // How the game's Chinese text marks test and retired items.
 export const unusedItem = /^\(test\)|（废弃）/
 
@@ -495,11 +510,13 @@ export const recipeSources: Record<number, string> = {
   3706: "至冬的精致的宝箱获得",
   3709: "新基捷城的精致的宝箱获得",
   3710: "新基捷城市区：完成弗拉斯特的挑战后的第二个奖励宝箱获得",
+  3712: "完成世界任务「宫廷女仆的自我修养」获得",
   3901: "肯德基联动：游戏邮件全服发放（2024年8月28日截止）",
   3902: "网页活动「提瓦特心意速递」奖励（2024年10月7日截止，无其他途径）",
   3903: "脉动联动：游戏邮件全服发放（2026年1月14日截止）",
   3904: "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
   3905: "肯德基联动：游戏邮件全服发放；或国服联动兑换码所得「乔装晚宴的邀请函」（均于2025年7月30日截止）",
+  3906: "原神×瑞幸联动活动：瑞幸小程序抽奖获得兑换码后兑换",
   4002: "活动「异乡食记」奖励（2021年4月1日截止）",
   4101: "传说任务「料理对决」中获得",
   4102: "传说任务「向蒙德进发」中获得",
@@ -859,6 +876,10 @@ export const translations: Record<string, string> = {
     "From a Luxurious Chest on the floating island above Qingyun Peak",
   "纳塔六个部族的部族声望均达到 4 级获得":
     "Reward for reaching Tribe Reputation Lv. 4 with all six tribes of Natlan",
+  "完成世界任务「宫廷女仆的自我修养」获得":
+    'Reward from the World Quest "A Royal Maid\'s Self-Cultivation"',
+  "原神×瑞幸联动活动：瑞幸小程序抽奖获得兑换码后兑换":
+    "Genshin × Luckin collab: redeem a code from the Luckin mini-program lucky draw",
 }
 
 /**

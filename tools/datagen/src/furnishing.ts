@@ -59,6 +59,18 @@ const PRIMOGEM = 201
 const REALM_SHOP = 1048
 const REALM_CURRENCY = 204
 const OUTDOOR = [771, 772]
+/** 7.3 suites' BinOutput files are named by numeric id instead of jsonName; mapped by furniture content. */
+const SUITE_FILES: Record<number, string> = {
+  112: "5504518725234707616",
+  113: "13930448539121595600",
+  114: "5760417629338242409",
+  115: "1779326353880907309",
+  116: "7239658446326292371",
+  117: "17554007633746898451",
+  118: "18079563576172398829",
+  119: "2835480212959382459",
+  120: "15940049179372336469",
+}
 /** Counts as of 7.2; fewer means a field moved or the format changed. */
 const MINIMUM = { sets: 70, companions: 220, spincrystals: 200, hints: 200, prices: 300 }
 
@@ -122,7 +134,8 @@ export async function buildFurnishings(
     const id = num(row, "suiteID")
     const companions = companionsOf.get(id)
     if (!companions) continue
-    const path = `BinOutput/HomeworldFurnitureSuit/${str(row, "jsonName")}.json`
+    const file = SUITE_FILES[id] ?? str(row, "jsonName")
+    const path = `BinOutput/HomeworldFurnitureSuit/${file}.json`
     const json = await download(agd.repo, agd.commit, path)
     const counts = new Map<number, number>()
     for (const unit of list(JSON.parse(json).furnitureUnits, `furnitureUnits of suite ${id}`)) {

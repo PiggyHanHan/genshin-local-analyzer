@@ -26,4 +26,43 @@ describe("visibleCharacters", () => {
   it("leaves out characters of the other rarity", () => {
     expect(visibleCharacters(roster, { ...all, rarity: 5 })).toEqual([])
   })
+
+  it("sorts by level, then rarity, then release, then name", () => {
+    const roster = [
+      character("RaidenShogun", 80),
+      character("HuTao", 90),
+      character("Chevreuse", 90),
+      character("Xiangling", 90),
+      character("Neuvillette", 90),
+    ]
+    expect(visibleCharacters(roster, all).map(item => item.key)).toEqual([
+      "Neuvillette",
+      "HuTao",
+      "Chevreuse",
+      "Xiangling",
+      "RaidenShogun",
+    ])
+  })
+
+  it("breaks full ties by name", () => {
+    const roster = [character("FakeHeroB", 1), character("FakeHeroA", 1)]
+    expect(visibleCharacters(roster, all).map(item => item.key)).toEqual(["FakeHeroA", "FakeHeroB"])
+  })
+
+  it("sorts by release, newest first, and puts unknown keys last", () => {
+    const roster = [
+      character("HuTao", 1),
+      character("Neuvillette", 1),
+      character("FakeHeroA", 1),
+      character("RaidenShogun", 1),
+      character("Traveler", 1),
+    ]
+    expect(visibleCharacters(roster, { ...all, sort: "release" }).map(item => item.key)).toEqual([
+      "Neuvillette",
+      "RaidenShogun",
+      "HuTao",
+      "Traveler",
+      "FakeHeroA",
+    ])
+  })
 })

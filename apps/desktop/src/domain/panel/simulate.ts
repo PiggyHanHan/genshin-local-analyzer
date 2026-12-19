@@ -16,6 +16,7 @@ import {
   type Substat,
   type Weapon,
 } from "@/domain/good"
+import { substatTiers } from "@/domain/substats"
 
 /** The substats an artifact can roll, in GOOD's keys. */
 export const SUBSTAT_KEYS: readonly string[] = [
@@ -30,24 +31,6 @@ export const SUBSTAT_KEYS: readonly string[] = [
   "critRate_",
   "critDMG_",
 ]
-
-/**
- * A 5-star substat's four roll tiers, the values the game's own tables hold
- * (values rounded for display: crit 2.7/3.1/3.5/3.9, HP% 4.1/4.7/5.3/5.8).
- * The game picks one of the four for the initial roll and for every upgrade.
- */
-export const SUBSTAT_TIERS: Record<string, readonly [number, number, number, number]> = {
-  hp: [209.13, 239.0, 268.88, 298.75],
-  atk: [13.62, 15.56, 17.51, 19.45],
-  def: [16.2, 18.52, 20.83, 23.15],
-  hp_: [4.08, 4.66, 5.25, 5.83],
-  atk_: [4.08, 4.66, 5.25, 5.83],
-  def_: [5.1, 5.83, 6.56, 7.29],
-  eleMas: [16.32, 18.65, 20.98, 23.31],
-  enerRech_: [4.53, 5.18, 5.83, 6.48],
-  critRate_: [2.72, 3.11, 3.5, 3.89],
-  critDMG_: [5.44, 6.22, 6.99, 7.77],
-}
 
 /** A 5-star artifact has at most four substats. */
 export const MAX_SUBSTATS = 4
@@ -102,10 +85,12 @@ export type PanelDraft = {
 /** The four roll tiers: 70%, 80%, 90% and 100% of a substat's biggest roll. */
 export const TIER_FACTORS = [0.7, 0.8, 0.9, 1] as const
 
-/** The value one roll of a substat adds at a tier (1 low to 4 high). */
-export function tierValue(key: string, tier: number): number {
-  const tiers = SUBSTAT_TIERS[key]
-  return tiers ? (tiers[clampTier(tier) - 1] ?? 0) : 0
+/** The value one roll of a substat adds at a tier (1 low to 4 high), at the given rarity. */
+export function tierValue(key: string, tier: number, rarity = 5): number {
+  const tiers = substatTiers(rarity, key)
+  if (!tiers || tiers.length === 0) return 0
+  const index = Math.min(tiers.length, Math.max(1, Math.round(tier))) - 1
+  return tiers[index] ?? 0
 }
 
 /** One substat roll: which substat and which tier. */
@@ -115,45 +100,42 @@ export type Roll = { key: string; tier: number }
 const MAX_ROLLS_PER_SUBSTAT = 6
 
 /**
- * Breaks a stored substat value into the tier rolls that add up to it. Game
- * values are rounded for display, so the closest sum within a small tolerance
- * is used; a value made of whole rolls comes back exactly. Returns [] for 0.
+ * Breaks a stored substat value into the tier rolls that add up to it. Old
+ * snapshots hold rounded values, so the closest sum within a small tolerance
+ * is used; exact values made of whole rolls come back without error. Returns
+ * [] for 0.
  */
-export function splitRolls(key: string, value: number): Roll[] {
-  const tiers = SUBSTAT_TIERS[key]
-  if (!tiers || !(value > 0)) return []
+export function splitRolls(key: string, value: number, rarity = 5): Roll[] {
+  const tiers = substatTiers(rarity, key)
+  if (!tiers || tiers.length === 0 || !(value > 0)) return []
   const tolerance = toleranceFor(key)
   let best = { rolls: [] as Roll[], error: Number.POSITIVE_INFINITY, count: 0 }
   let fallback = { rolls: [] as Roll[], error: Number.POSITIVE_INFINITY, count: 0 }
-  for (let a = 0; a <= MAX_ROLLS_PER_SUBSTAT; a++) {
-    for (let b = 0; a + b <= MAX_ROLLS_PER_SUBSTAT; b++) {
-      for (let c = 0; a + b + c <= MAX_ROLLS_PER_SUBSTAT; c++) {
-        for (let d = 0; a + b + c + d <= MAX_ROLLS_PER_SUBSTAT; d++) {
-          const count = a + b + c + d
-          if (count === 0) continue
-          const sum = a * tiers[0] + b * tiers[1] + c * tiers[2] + d * tiers[3]
-          const error = Math.abs(sum - value)
-          const closer =
-            error < fallback.error || (error === fallback.error && count < fallback.count)
-          if (closer) {
-            fallback = { rolls: [], error, count }
-            for (let i = 0; i < a; i++) fallback.rolls.push({ key, tier: 1 })
-            for (let i = 0; i < b; i++) fallback.rolls.push({ key, tier: 2 })
-            for (let i = 0; i < c; i++) fallback.rolls.push({ key, tier: 3 })
-            for (let i = 0; i < d; i++) fallback.rolls.push({ key, tier: 4 })
-          }
-          if (error > tolerance) continue
-          if (error < best.error || (error === best.error && count < best.count)) {
-            best = { rolls: [], error, count }
-            for (let i = 0; i < a; i++) best.rolls.push({ key, tier: 1 })
-            for (let i = 0; i < b; i++) best.rolls.push({ key, tier: 2 })
-            for (let i = 0; i < c; i++) best.rolls.push({ key, tier: 3 })
-            for (let i = 0; i < d; i++) best.rolls.push({ key, tier: 4 })
-          }
-        }
-      }
+  const counts = new Array<number>(tiers.length).fill(0)
+  const rollsOf = () =>
+    counts.flatMap((n, index) => Array.from({ length: n }, () => ({ key, tier: index + 1 })))
+  const consider = (count: number, sum: number) => {
+    if (count === 0) return
+    const error = Math.abs(sum - value)
+    const closer = error < fallback.error || (error === fallback.error && count < fallback.count)
+    if (closer) fallback = { rolls: rollsOf(), error, count }
+    if (error > tolerance) return
+    if (error < best.error || (error === best.error && count < best.count)) {
+      best = { rolls: rollsOf(), error, count }
     }
   }
+  const visit = (index: number, count: number, sum: number) => {
+    if (index === tiers.length) {
+      consider(count, sum)
+      return
+    }
+    for (let n = 0; count + n <= MAX_ROLLS_PER_SUBSTAT; n++) {
+      counts[index] = n
+      visit(index + 1, count + n, sum + n * (tiers[index] ?? 0))
+    }
+    counts[index] = 0
+  }
+  visit(0, 0, 0)
   return best.rolls.length > 0 ? best.rolls : fallback.rolls
 }
 
@@ -308,6 +290,7 @@ export function buildArtifact(slot: SlotKey, build: CustomBuild): Artifact {
     substats: [...totals].map(([key, value]) => ({ key, value })),
     unactivatedSubstats: [],
     totalRolls: rolls.length,
+    substatPrecision: "exact",
     astralMark: false,
     elixirCrafted: false,
   }
@@ -316,7 +299,9 @@ export function buildArtifact(slot: SlotKey, build: CustomBuild): Artifact {
 /** Counts the rolls the substats currently add up to. */
 export function countSubstatRolls(artifact: Artifact): number {
   let total = 0
-  for (const substat of artifact.substats) total += splitRolls(substat.key, substat.value).length
+  for (const substat of artifact.substats) {
+    total += splitRolls(substat.key, substat.value, artifact.rarity).length
+  }
   return total
 }
 
@@ -487,7 +472,8 @@ export function withSubstat(artifact: Artifact, index: number, patch: Partial<Su
 export function addSubstatRoll(artifact: Artifact, index: number, tier: number): Artifact {
   const substat = artifact.substats[index]
   if (!substat) return artifact
-  const value = Math.round((substat.value + tierValue(substat.key, tier)) * 100) / 100
+  const value =
+    Math.round((substat.value + tierValue(substat.key, tier, artifact.rarity)) * 1e4) / 1e4
   return withSubstat(artifact, index, { value })
 }
 
@@ -495,7 +481,10 @@ export function addSubstatRoll(artifact: Artifact, index: number, tier: number):
 export function removeSubstatRoll(artifact: Artifact, index: number, tier: number): Artifact {
   const substat = artifact.substats[index]
   if (!substat) return artifact
-  const value = Math.max(0, Math.round((substat.value - tierValue(substat.key, tier)) * 100) / 100)
+  const value = Math.max(
+    0,
+    Math.round((substat.value - tierValue(substat.key, tier, artifact.rarity)) * 1e4) / 1e4,
+  )
   return withSubstat(artifact, index, {
     value: value < toleranceFor(substat.key) ? 0 : value,
   })
@@ -505,10 +494,12 @@ export function removeSubstatRoll(artifact: Artifact, index: number, tier: numbe
 export function withSubstatKey(artifact: Artifact, index: number, key: string): Artifact {
   const substat = artifact.substats[index]
   if (!substat || substat.key === key) return artifact
-  const rolls = splitRolls(substat.key, substat.value)
+  const rolls = splitRolls(substat.key, substat.value, artifact.rarity)
   const value =
     rolls.length > 0
-      ? Math.round(rolls.reduce((sum, roll) => sum + tierValue(key, roll.tier), 0) * 100) / 100
+      ? Math.round(
+          rolls.reduce((sum, roll) => sum + tierValue(key, roll.tier, artifact.rarity), 0) * 1e4,
+        ) / 1e4
       : 0
   return withSubstat(artifact, index, { key, value })
 }

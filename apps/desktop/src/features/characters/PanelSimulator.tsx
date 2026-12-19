@@ -44,6 +44,7 @@ import {
   withSubstatKey,
   withWeapon,
 } from "@/domain/panel/simulate"
+import { substatTiers } from "@/domain/substats"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 
@@ -673,26 +674,29 @@ function RollCount({ rolls }: { rolls: number }) {
   )
 }
 
-/** The four tier buttons of one substat: 2.7 / 3.1 / 3.5 / 3.9 and so on. */
+/** The tier buttons of one substat: 2.7 / 3.1 / 3.5 / 3.9 and so on. */
 function TierButtons({
   statKey,
   selected,
   mode,
   disabled,
+  rarity = 5,
   onPick,
 }: {
   statKey: string
   selected?: number
   mode: "select" | "add"
   disabled?: boolean
+  rarity?: number
   onPick: (tier: number) => void
 }) {
   const label = (tier: number, value: string) =>
     mode === "select" ? t.tierOption(tier, value) : t.addTier(tier, value)
+  const tierCount = substatTiers(rarity, statKey)?.length ?? 4
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {([1, 2, 3, 4] as const).map(tier => {
-        const value = formatStat(statKey, tierValue(statKey, tier))
+      {Array.from({ length: tierCount }, (_, index) => index + 1).map(tier => {
+        const value = formatStat(statKey, tierValue(statKey, tier, rarity))
         const active = mode === "select" && selected === tier
         return (
           <button
@@ -1001,7 +1005,7 @@ function SubstatRow({
       (key !== artifact.mainStatKey &&
         !artifact.substats.some((other, i) => i !== index && other.key === key)),
   )
-  const rolls = splitRolls(substat.key, substat.value)
+  const rolls = splitRolls(substat.key, substat.value, artifact.rarity)
   const seen = new Map<number, number>()
   const chips = rolls.map(roll => {
     const count = (seen.get(roll.tier) ?? 0) + 1
@@ -1024,6 +1028,7 @@ function SubstatRow({
           statKey={substat.key}
           mode="add"
           disabled={!canAddRoll}
+          rarity={artifact.rarity}
           onPick={tier => onChange(addSubstatRoll(artifact, index, tier))}
         />
         <Button
@@ -1039,7 +1044,7 @@ function SubstatRow({
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
           {chips.map(chip => {
-            const value = formatStat(chip.key, tierValue(chip.key, chip.tier))
+            const value = formatStat(chip.key, tierValue(chip.key, chip.tier, artifact.rarity))
             const label = t.removeTier(chip.tier, value)
             return (
               <button

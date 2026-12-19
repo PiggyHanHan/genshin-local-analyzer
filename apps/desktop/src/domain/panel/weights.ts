@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 //
 // Artifact scoring tables ported from miao-plugin (MIT, Copyright (c) Yoimiya),
-// yoimiya-kokomi/miao-plugin at commit d0048a0ac0459fc2739279fb020cd977f3afbdbe:
+// yoimiya-kokomi/miao-plugin at commit 07c45ff5705e5939f47817644d13bb4674f0a59d:
 // resources/meta-gs/artifact/artis-mark.js (usefulAttr) and each character's
 // resources/meta-gs/character/<name>/data.json (abbr, elem, baseAttr).
 // Extracted once from those sources; do not edit by hand.
@@ -1699,6 +1699,7 @@ export const CHARACTER_KEYS: Record<string, string> = {
   Aloy: "埃洛伊",
   Alyosha: "阿罗夏",
   Amber: "安柏",
+  Anastasya: "安娜丝塔夏",
   AratakiItto: "荒泷一斗",
   Arlecchino: "阿蕾奇诺",
   Baizhu: "白术",
@@ -1717,6 +1718,7 @@ export const CHARACTER_KEYS: Record<string, string> = {
   Columbina: "哥伦比娅",
   Cyno: "赛诺",
   Dahlia: "塔利雅",
+  Danica: "达妮卡",
   Dehya: "迪希雅",
   Diluc: "迪卢克",
   Diona: "迪奥娜",
@@ -1855,6 +1857,7 @@ export const WEAPON_NAMES: Record<string, string> = {
   BlackcliffWarbow: "黑岩战弓",
   BlackmarrowLantern: "乌髓孑灯",
   BladeOfAtonement: "救赎之斩",
+  BlazingLionfang: "炎烈狮牙",
   BloodsoakedRuins: "血染荒城",
   BloodtaintedGreatsword: "沐浴龙血的剑",
   BreezeborneRefrain: "柔风游弦",
@@ -2011,6 +2014,7 @@ export const WEAPON_NAMES: Record<string, string> = {
   SharpshootersOath: "神射手之誓",
   SilverLight: "银釭",
   SilverSword: "银剑",
+  Silverdawn: "银昼",
   SilvershowerHeartstrings: "白雨心弦",
   SkyriderGreatsword: "飞天大御剑",
   SkyriderSword: "飞天御剑",
@@ -2056,6 +2060,7 @@ export const WEAPON_NAMES: Record<string, string> = {
   ThunderingPulse: "飞雷之弦振",
   TidalShadow: "浪影阔剑",
   TomeOfTheEternalFlow: "万世流涌大典",
+  TorrentsOfSpring: "春潮",
   ToukabouShigure: "东花坊时雨",
   TravelersHandySword: "旅行剑",
   TulaytullahsRemembrance: "图莱杜拉的回忆",

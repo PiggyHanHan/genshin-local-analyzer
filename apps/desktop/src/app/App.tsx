@@ -20,6 +20,7 @@ import { AutoStartDialog } from "@/features/sync/AutoStartDialog"
 import { SyncEvents } from "@/features/sync/SyncEvents"
 import { WeaponsPage } from "@/features/weapons/WeaponsPage"
 import { WelcomeGuide } from "@/features/welcome/WelcomeGuide"
+import { WikiPage } from "@/features/wiki/WikiPage"
 import { WishesPage } from "@/features/wishes/WishesPage"
 import { useAppearanceStore } from "@/stores/appearanceStore"
 import { AppShell } from "./AppShell"
@@ -41,6 +42,7 @@ export function App() {
           collection: <CollectionPage key={numbers} />,
           wishes: <WishesPage key={numbers} />,
           planner: <PlannerPage key={numbers} />,
+          wiki: <WikiPage />,
           settings: <SettingsPage />,
           about: <AboutPage />,
         }}

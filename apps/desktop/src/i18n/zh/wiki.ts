@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Capybara_sea
+
+/** The game data pages: characters, weapons and artifact sets, without an account. */
+export const wiki = {
+  title: "游戏资料",
+  subtitle: "角色、武器与圣遗物资料，不依赖账号与快照。",
+  source: "资料随应用构建，来自固定上游数据。",
+  tabsLabel: "资料分类",
+  tabs: { characters: "角色", weapons: "武器", artifacts: "圣遗物" },
+  all: "全部",
+  search: {
+    characters: "搜索角色",
+    weapons: "搜索武器",
+    artifacts: "搜索圣遗物套装",
+  },
+  sort: "排序",
+  sorts: { release: "登场时间", name: "名称", rarity: "星级" },
+  shown: (shown: string, total: string) => `显示 ${shown} / ${total}`,
+  none: {
+    characters: "没有符合条件的角色",
+    weapons: "没有符合条件的武器",
+    artifacts: "没有符合条件的圣遗物套装",
+  },
+  filters: {
+    byElement: "按元素筛选",
+    byWeaponType: "按武器类型筛选",
+    byRarity: "按星级筛选",
+  },
+  where: "位置",
+  back: { characters: "角色", weapons: "武器", artifacts: "圣遗物" },
+  notFound: (key: string) => `资料中没有此条目（${key}）`,
+  missing: "暂无",
+  level: (n: number) => `${n} 级`,
+  character: {
+    stats: "基础数值",
+    ascension: "突破属性",
+    noStats: "暂无基础数值资料",
+    talents: "天赋",
+    noTalents: "暂无天赋资料",
+    passives: "固有天赋",
+    noPassives: "暂无固有天赋资料",
+    constellations: "命之座",
+    noConstellations: "暂无命之座资料",
+    constellationLevel: (n: number) => `第 ${n} 层`,
+    unlockAt: (phase: number) => `${phase} 阶突破解锁`,
+    unlockDefault: "默认解锁",
+  },
+  weapon: {
+    stats: "基础数值",
+    baseAtk: "基础攻击力",
+    subStat: "副属性",
+    noStats: "暂无武器数值资料",
+    passive: "武器被动",
+    noPassive: "暂无被动资料",
+    refinement: "精炼",
+    flavor: "描述",
+    noFlavor: "暂无描述",
+  },
+  artifact: {
+    effects: "套装效果",
+    noEffects: "暂无套装效果",
+    pieces: "部位",
+  },
+}

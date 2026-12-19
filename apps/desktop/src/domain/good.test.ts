@@ -48,6 +48,48 @@ describe("GOOD lists", () => {
     expect(list[0]?.unactivatedSubstats).toHaveLength(1)
     expect(list[0]?.elixirCrafted).toBe(true)
     expect(list[0]?.totalRolls).toBeUndefined()
+    expect(list[0]?.substatPrecision).toBe("rounded")
+    expect(list[0]?.gi_rolls).toBeUndefined()
+  })
+
+  it("keeps initialValue and gi_rolls and rebuilds exact substats", () => {
+    const [piece] = artifacts([
+      {
+        setKey: "FakeSet",
+        slotKey: "flower",
+        mainStatKey: "hp",
+        rarity: 5,
+        level: 20,
+        substats: [
+          { key: "critRate_", value: 9.7, initialValue: 3.9 },
+          { key: "critDMG_", value: 21.0, initialValue: 6.2 },
+          { key: "enerRech_", value: 4.5, initialValue: 4.5 },
+          { key: "atk_", value: 11.1, initialValue: 5.3 },
+        ],
+        totalRolls: 9,
+        gi_rolls: "041221331401133402",
+        unactivatedSubstats: [],
+      },
+    ])
+    expect(piece?.gi_rolls).toBe("041221331401133402")
+    expect(piece?.substatPrecision).toBe("exact")
+    expect(piece?.substats.map(substat => substat.value)).toEqual([9.72, 20.98, 4.53, 11.08])
+    expect(piece?.substats.map(substat => substat.initialValue)).toEqual([3.89, 6.22, 4.53, 5.25])
+  })
+
+  it("marks pieces without gi_rolls as rounded", () => {
+    const [piece] = artifacts([
+      {
+        setKey: "FakeSet",
+        slotKey: "flower",
+        mainStatKey: "hp",
+        rarity: 5,
+        level: 20,
+        substats: [{ key: "critRate_", value: 3.9, initialValue: 3.9 }],
+      },
+    ])
+    expect(piece?.substatPrecision).toBe("rounded")
+    expect(piece?.substats).toEqual([{ key: "critRate_", value: 3.9, initialValue: 3.9 }])
   })
 
   it("reads material counts by key and skips entries that are not numbers", () => {

@@ -11,6 +11,7 @@ import type { Account } from "@/domain/account"
 import { artifactIcon, formatStat, statName, talentLevels } from "@/domain/builds"
 import type { Artifact, Character, Weapon } from "@/domain/good"
 import { characterData, lookup } from "@/domain/names"
+import { characterPanel } from "@/domain/panel/damage/panel"
 import {
   type AffixRow,
   type PanelScore,
@@ -19,10 +20,10 @@ import {
   scorePanel,
 } from "@/domain/panel/score"
 import { draftArtifacts, draftCharacter, draftFrom, type PanelDraft } from "@/domain/panel/simulate"
-import { characterStats } from "@/domain/stats"
 import { text } from "@/i18n"
 import { cn } from "@/lib/cn"
 import { CharacterAvatar } from "./CharacterAvatar"
+import { DamageCard } from "./DamageCard"
 import { PanelSimulator } from "./PanelSimulator"
 import { StatsCard } from "./StatsCard"
 
@@ -74,7 +75,8 @@ export function PanelAnalysis({ account, character, weapon, artifacts }: Props) 
   const shownCharacter = draft ? draftCharacter(character, draft) : character
   const shownWeapon = draft ? draft.weapon : weapon
   const shownArtifacts = draft ? draftArtifacts(draft) : artifacts
-  const stats = characterStats(shownCharacter, shownWeapon, shownArtifacts)
+  const panel = characterPanel(shownCharacter, shownWeapon, shownArtifacts)
+  const stats = panel?.stats
   const element = info.element
   const score =
     stats && element
@@ -89,6 +91,9 @@ export function PanelAnalysis({ account, character, weapon, artifacts }: Props) 
       : undefined
   const uid = account.player?.uid
   const editing = editorOpen && draft !== null
+  const roundedSubstats = shownArtifacts.some(
+    artifact => artifact.substatPrecision === "rounded" && artifact.substats.length > 0,
+  )
 
   if (editing && draft) {
     return (
@@ -121,7 +126,12 @@ export function PanelAnalysis({ account, character, weapon, artifacts }: Props) 
           <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
             {score ? (
               <>
-                <ScoreCard score={score} count={shownArtifacts.length} simulated />
+                <ScoreCard
+                  score={score}
+                  count={shownArtifacts.length}
+                  simulated
+                  roundedSubstats={roundedSubstats}
+                />
                 <AffixCard rows={score.affixes} />
               </>
             ) : (
@@ -134,6 +144,15 @@ export function PanelAnalysis({ account, character, weapon, artifacts }: Props) 
                 character={shownCharacter}
                 weapon={shownWeapon}
                 artifacts={shownArtifacts}
+              />
+            )}
+            {stats && (
+              <DamageCard
+                key={shownCharacter.key}
+                character={shownCharacter}
+                weapon={shownWeapon}
+                artifacts={shownArtifacts}
+                panel={panel}
               />
             )}
           </div>
@@ -185,8 +204,20 @@ export function PanelAnalysis({ account, character, weapon, artifacts }: Props) 
           <StatsCard character={shownCharacter} weapon={shownWeapon} artifacts={shownArtifacts} />
           <div className="flex flex-wrap items-start gap-4">
             <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-              <ScoreCard score={score} count={shownArtifacts.length} simulated={draft !== null} />
+              <ScoreCard
+                score={score}
+                count={shownArtifacts.length}
+                simulated={draft !== null}
+                roundedSubstats={roundedSubstats}
+              />
               <AffixCard rows={score.affixes} />
+              <DamageCard
+                key={shownCharacter.key}
+                character={shownCharacter}
+                weapon={shownWeapon}
+                artifacts={shownArtifacts}
+                panel={panel}
+              />
             </div>
             <div className="flex min-w-0 flex-[1.4_1_440px] flex-col gap-4">
               <PieceList score={score} />
@@ -195,9 +226,29 @@ export function PanelAnalysis({ account, character, weapon, artifacts }: Props) 
           <p className="text-center text-[11px] text-muted">{t.footer}</p>
         </>
       ) : (
-        <Panel>
-          <p className="text-[13px] text-muted">{score ? t.score.noArtifacts : charText.noStats}</p>
-        </Panel>
+        <>
+          <Panel>
+            <p className="text-[13px] text-muted">
+              {score ? t.score.noArtifacts : charText.noStats}
+            </p>
+          </Panel>
+          {stats && (
+            <>
+              <StatsCard
+                character={shownCharacter}
+                weapon={shownWeapon}
+                artifacts={shownArtifacts}
+              />
+              <DamageCard
+                key={shownCharacter.key}
+                character={shownCharacter}
+                weapon={shownWeapon}
+                artifacts={shownArtifacts}
+                panel={panel}
+              />
+            </>
+          )}
+        </>
       )}
     </div>
   )
@@ -254,10 +305,12 @@ function ScoreCard({
   score,
   count,
   simulated,
+  roundedSubstats,
 }: {
   score: PanelScore
   count: number
   simulated?: boolean
+  roundedSubstats?: boolean
 }) {
   return (
     <Panel aria-label={t.score.total} className="gap-3 px-4.5 py-4">
@@ -299,6 +352,7 @@ function ScoreCard({
         </span>
       </div>
       {count < 5 && <p className="text-[12px] text-(--warn)">{t.score.partial(count)}</p>}
+      {roundedSubstats && <p className="text-[12px] text-(--warn)">{t.score.roundedSubstats}</p>}
       <p className="text-[11px] text-muted leading-[1.6]">{t.score.disclaimer}</p>
     </Panel>
   )

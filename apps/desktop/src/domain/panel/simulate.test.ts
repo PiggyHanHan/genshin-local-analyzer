@@ -194,6 +194,13 @@ describe("custom artifact builder", () => {
     expect(tierValue("unknown", 4)).toBe(0)
   })
 
+  it("uses each rarity's own roll tiers", () => {
+    expect(tierValue("critRate_", 1, 4)).toBe(2.18)
+    expect(tierValue("critRate_", 4, 4)).toBe(3.11)
+    expect(splitRolls("critRate_", 2.18, 4)).toEqual([{ key: "critRate_", tier: 1 }])
+    expect(splitRolls("critRate_", 4.67, 4)).toHaveLength(2)
+  })
+
   it("starts with four distinct non-main substats and waits for upgrades", () => {
     const build = defaultBuild("sands")
     expect(build.initial).toHaveLength(4)
@@ -204,6 +211,7 @@ describe("custom artifact builder", () => {
     const artifact = buildArtifact("sands", build)
     expect(artifact.rarity).toBe(5)
     expect(artifact.level).toBe(20)
+    expect(artifact.substatPrecision).toBe("exact")
     expect(artifact.substats).toHaveLength(4)
     expect(artifact.substats.some(substat => substat.key === build.mainStatKey)).toBe(false)
 
