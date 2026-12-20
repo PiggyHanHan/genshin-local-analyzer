@@ -6,6 +6,7 @@ import { mainStatValue } from "@/domain/builds"
 import type { Artifact, SlotKey } from "@/domain/good"
 import type { CharacterStats } from "@/domain/stats"
 import { ATTR_VALUE, AVERAGE_ROLL } from "./attrs"
+import { RULES, type RuleInput } from "./rules"
 import { markClass, type PanelInput, scorePanel } from "./score"
 
 type Fixture = { key: string; value: number }[]
@@ -424,5 +425,34 @@ describe("scorePanel details", () => {
     expect(result.total).toBe(0)
     expect(result.grade).toBe("D")
     expect(result.artifacts).toEqual([])
+  })
+})
+
+describe("Danica's custom scoring rule", () => {
+  const input: RuleInput = {
+    attr: { hp: 0, atk: 0, def: 0, mastery: 0, cpct: 0, cdmg: 0, recharge: 0 },
+    elem: "cryo",
+    cons: 0,
+    weapon: { name: "", affix: 1 },
+    artis: { is: () => false },
+    rule: (title, attrWeight) => ({ title, attrWeight: attrWeight ?? {} }),
+    def: (attrWeight = {}, title = []) => ({ title: title.join("-"), attrWeight }),
+  }
+
+  it("drops recharge past C0", () => {
+    const config = RULES["达妮卡"]?.({ ...input, cons: 1 })
+    expect(config?.title).toBe("高配")
+    expect(config?.attrWeight.recharge).toBe(50)
+  })
+
+  it("switches to combat weights at high crit", () => {
+    const config = RULES["达妮卡"]?.({
+      ...input,
+      attr: { ...input.attr, cpct: 70, cdmg: 100 },
+    })
+    expect(config?.title).toBe("战斗")
+    expect(config?.attrWeight.cpct).toBe(100)
+    expect(config?.attrWeight.cdmg).toBe(100)
+    expect(config?.attrWeight.mastery).toBe(60)
   })
 })

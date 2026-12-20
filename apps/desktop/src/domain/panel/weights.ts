@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 //
 // Artifact scoring tables ported from miao-plugin (MIT, Copyright (c) Yoimiya),
-// yoimiya-kokomi/miao-plugin at commit 07c45ff5705e5939f47817644d13bb4674f0a59d:
+// yoimiya-kokomi/miao-plugin at commit e7fa3fef6d102775e63d7824dfdaf0fef70ebe91:
 // resources/meta-gs/artifact/artis-mark.js (usefulAttr) and each character's
 // resources/meta-gs/character/<name>/data.json (abbr, elem, baseAttr).
 // Extracted once from those sources; do not edit by hand.
@@ -490,14 +490,14 @@ export const USEFUL_ATTR: Record<string, Weights> = {
   },
   安娜丝塔夏: {
     hp: 0,
-    atk: 85,
+    atk: 100,
     def: 0,
     cpct: 100,
     cdmg: 100,
-    mastery: 60,
+    mastery: 100,
     dmg: 0,
     phy: 0,
-    recharge: 75,
+    recharge: 45,
     heal: 0,
   },
   安柏: {
@@ -1550,6 +1550,7 @@ export const USEFUL_ATTR: Record<string, Weights> = {
 export const CHARACTER_META: Record<string, PanelCharacter> = {
   阿贝多: { abbr: "阿贝多", elem: "geo", baseAttr: { hp: 14165.6, atk: 307.64, def: 938.42 } },
   阿蕾奇诺: { abbr: "仆人", elem: "pyro", baseAttr: { hp: 14034.43, atk: 418.98, def: 819.06 } },
+  阿罗夏: { abbr: "阿罗夏", elem: "electro", baseAttr: { hp: 12789.86, atk: 333.23, def: 751.62 } },
   埃洛伊: { abbr: "埃洛伊", elem: "cryo", baseAttr: { hp: 11673.5, atk: 286.54, def: 724.4 } },
   艾尔海森: { abbr: "海森", elem: "dendro", baseAttr: { hp: 14296.76, atk: 383.82, def: 837.17 } },
   艾梅莉埃: {
@@ -1560,11 +1561,7 @@ export const CHARACTER_META: Record<string, PanelCharacter> = {
   爱可菲: { abbr: "爱可菲", elem: "cryo", baseAttr: { hp: 14296.76, atk: 424.84, def: 783.67 } },
   爱诺: { abbr: "爱诺", elem: "hydro", baseAttr: { hp: 11975.96, atk: 303.91, def: 649.46 } },
   安柏: { abbr: "安柏", elem: "pyro", baseAttr: { hp: 10115.61, atk: 279.92, def: 642.16 } },
-  安娜丝塔夏: {
-    abbr: "安娜丝塔夏",
-    elem: "cryo",
-    baseAttr: { hp: 13640.94, atk: 436.56, def: 833.88 },
-  },
+  安娜丝塔夏: { abbr: "安娜", elem: "cryo", baseAttr: { hp: 13640.94, atk: 436.56, def: 833.88 } },
   奥黛塔: { abbr: "奥黛塔", elem: "cryo", baseAttr: { hp: 13903.27, atk: 410.19, def: 842.94 } },
   八重神子: { abbr: "神子", elem: "electro", baseAttr: { hp: 11109.5, atk: 416.05, def: 609.15 } },
   芭芭拉: { abbr: "芭芭拉", elem: "hydro", baseAttr: { hp: 10464.43, atk: 199.94, def: 715.14 } },
@@ -1688,7 +1685,6 @@ export const CHARACTER_META: Record<string, PanelCharacter> = {
   赛索斯: { abbr: "赛索斯", baseAttr: { hp: 14000, atk: 230, def: 700 } },
   丝柯克: { abbr: "丝柯克", baseAttr: { hp: 14000, atk: 230, def: 700 } },
   法尔伽: { abbr: "法尔伽", baseAttr: { hp: 14000, atk: 230, def: 700 } },
-  阿罗夏: { abbr: "阿罗夏", baseAttr: { hp: 14000, atk: 230, def: 700 } },
 }
 
 /** GOOD character key to miao's Chinese name (the seven Travelers are 旅行者). */

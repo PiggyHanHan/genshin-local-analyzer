@@ -3,7 +3,7 @@
 //
 // Per-character artifact scoring rules ported from miao-plugin (MIT, Copyright
 // (c) Yoimiya), yoimiya-kokomi/miao-plugin at commit
-// d0048a0ac0459fc2739279fb020cd977f3afbdbe:
+// e7fa3fef6d102775e63d7824dfdaf0fef70ebe91:
 // resources/meta-gs/character/<name>/artis.js, with its helper types in place
 // of miao's runtime. Converted once from those sources; do not edit by hand.
 
@@ -1386,5 +1386,27 @@ export const RULES: Record<string, Rule> = {
       return def(particularAttr, title)
     }
     return def(weights("雷电将军"))
+  },
+  达妮卡: ({ attr, cons, def }: RuleInput) => {
+    const title = []
+    const particularAttr = { ...weights("达妮卡") }
+    let recharge = particularAttr.recharge
+    if (cons > 0) {
+      recharge -= 50
+    }
+    if (recharge !== particularAttr.recharge) {
+      title.push("高配")
+      particularAttr.recharge = recharge
+    }
+    if (attr.cpct * 2 + attr.cdmg >= 240) {
+      title.push("战斗")
+      particularAttr.cpct = 100
+      particularAttr.cdmg = 100
+      particularAttr.mastery = 60
+    }
+    if (title.length > 0) {
+      return def(particularAttr, title)
+    }
+    return def(weights("达妮卡"))
   },
 }
